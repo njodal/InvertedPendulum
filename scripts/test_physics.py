@@ -1,0 +1,230 @@
+"""Check the model and the integrator in cart_pendulum.py against physics.
+
+Requires numpy and scipy. Run: python3 scripts/test_physics.py
+"""
+
+import unittest
+from unittest import mock
+
+import numpy as np
+from scipy.integrate import solve_ivp
+from scipy.linalg import expm, solve_discrete_are
+
+import cart_pendulum as cp
+from cart_pendulum import I, M, b, g, l, m
+
+
+def com_velocity(s):
+    """Velocity (horizontal, vertical) of the pendulum's center of mass."""
+    _, v, th, w = s
+    return v + l * w * np.cos(th), -l * w * np.sin(th)
+
+
+def energy(s):
+    """Total energy from the velocities of the bodies, not from the model."""
+    _, v, th, w = s
+    ux, uy = com_velocity(s)
+    kinetic = 0.5 * M * v**2 + 0.5 * m * (ux**2 + uy**2) + 0.5 * I * w**2
+    return kinetic + m * g * l * np.cos(th)
+
+
+def momentum(s):
+    """Total horizontal momentum."""
+    return M * s[1] + m * com_velocity(s)[0]
+
+
+def rate(quantity, s, s_dot, h=1e-6):
+    """Time derivative of quantity along s_dot, by central differences."""
+    return (quantity(s + h * s_dot) - quantity(s - h * s_dot)) / (2 * h)
+
+
+class ModelTest(unittest.TestCase):
+    """Together, both balances determine the two equations of motion (w != 0)."""
+
+    def setUp(self):
+        rng = np.random.default_rng(0)
+        states = rng.uniform([-1, -3, -np.pi, -10], [1, 3, np.pi, 10], (200, 4))
+        self.cases = list(zip(states, rng.uniform(-20, 20, (200, 3))))
+
+    def test_power_balance(self):
+        for s, (F, cart, pend) in self.cases:
+            power = (F + cart) * s[1] - b * s[1] ** 2 + pend * com_velocity(s)[0]
+            s_dot = cp.dynamics(s, F, cart, pend)
+            self.assertAlmostEqual(rate(energy, s, s_dot), power, delta=1e-5)
+
+    def test_horizontal_momentum_balance(self):
+        for s, (F, cart, pend) in self.cases:
+            force = F + cart + pend - b * s[1]
+            s_dot = cp.dynamics(s, F, cart, pend)
+            self.assertAlmostEqual(rate(momentum, s, s_dot), force, delta=1e-5)
+
+
+class SimulationTest(unittest.TestCase):
+    START = [0.0, 0.0, 0.5, 0.0]  # released off balance: swings through full arcs
+
+    def test_energy_is_conserved_without_friction_or_force(self):
+        with mock.patch.object(cp, "b", 0.0):
+            states = cp.simulate(self.START, lambda t, s: 0.0, 10.0)
+        e = np.array([energy(s) for s in states])
+        drift = abs(e - e[0]).max() / (m * g * l)
+        print(f"\nmax energy drift in 10 s: {drift:.1e} of m*g*l")
+        self.assertLess(drift, 1e-6)
+
+    def test_matches_scipy(self):
+        for F in (0.0, 1.0):  # constant forces, so both solve the same problem
+            with self.subTest(F=F):
+                states = cp.simulate(self.START, lambda t, s: F, 10.0)
+                t = np.arange(len(states)) * cp.DT
+                ref = solve_ivp(
+                    lambda t, s: cp.dynamics(s, F), (0, t[-1]), self.START,
+                    method="DOP853", t_eval=t, rtol=1e-12, atol=1e-12,
+                )
+                self.assertTrue(ref.success)
+                error = abs(states - ref.y.T).max()
+                print(f"\nmax difference from SciPy in 10 s, F = {F} N: {error:.1e}")
+                self.assertLess(error, 1e-6)
+
+    def test_force_is_held_between_controller_samples(self):
+        calls, forces = [], []
+        dynamics = cp.dynamics
+
+        def control(t, s):
+            calls.append(t)
+            return float(len(calls))
+
+        def record(s, F, *pushes):
+            forces.append(F)
+            return dynamics(s, F, *pushes)
+
+        with mock.patch.object(cp, "dynamics", record):
+            cp.simulate(self.START, control, 5 * cp.CONTROL_DT)
+        np.testing.assert_allclose(calls, np.arange(5) * cp.CONTROL_DT)
+        per_sample = 4 * round(cp.CONTROL_DT / cp.DT)  # RK4: 4 evaluations a step
+        np.testing.assert_array_equal(forces, np.repeat(np.arange(1, 6), per_sample))
+
+    def test_sensors(self):
+        received = []
+
+        def control(t, s):
+            received.append(s)
+            return 0.0
+
+        # Constant velocities: without noise, the estimates must be exact.
+        sensed = cp.with_sensors(
+            control, cp.difference_estimator(), 0.0, 0.0, np.random.default_rng(0))
+        for k in range(3):
+            t = k * cp.CONTROL_DT
+            sensed(t, np.array([2 * t, 2.0, 0.1 - 3 * t, -3.0]))
+        np.testing.assert_allclose(received[-1], [2 * t, 2.0, 0.1 - 3 * t, -3.0])
+
+        received.clear()
+        sensed = cp.with_sensors(
+            control, cp.difference_estimator(), 0.02, 0.01, np.random.default_rng(0))
+        for k in range(20000):
+            sensed(k * cp.CONTROL_DT, np.zeros(4))
+        amplified = np.sqrt(2) / cp.CONTROL_DT
+        expected = [0.01, 0.01 * amplified, 0.02, 0.02 * amplified]
+        np.testing.assert_allclose(np.std(received, axis=0), expected, rtol=0.05)
+
+    def test_kalman_gain_and_prediction_match_scipy(self):
+        noise, pushes = (0.02, 0.01), (5.0, 0.5)
+        A, B = cp.linear_model()
+        full = expm(np.block([[A, B], [np.zeros((2, 6))]]) * cp.CONTROL_DT)
+        Ad, Bd, C = full[:4, :4], full[:4, 4:], np.eye(4)[[0, 2]]
+        Q, R = Bd @ np.diag(np.square(pushes)) @ Bd.T, np.diag([0.01**2, 0.02**2])
+        P = solve_discrete_are(Ad.T, C.T, Q, R)
+        K = P @ C.T @ np.linalg.inv(C @ P @ C.T + R)
+        for z, F in (([1, 0], 0.0), ([0, 1], 0.0), ([0, 0], 3.0)):
+            estimate = cp.kalman_estimator(*noise, *pushes)
+            estimate(np.zeros(2), 0.0)
+            predicted = Bd[:, 0] * F
+            expected = predicted + K @ (z - C @ predicted)
+            np.testing.assert_allclose(
+                estimate(np.array(z, float), F), expected, rtol=1e-6, atol=1e-12)
+
+    def test_kalman_estimates_velocities_better_than_differences(self):
+        noise = np.radians(0.5), 0.005
+        errors = {}
+        for name, estimator in (
+            ("difference", cp.difference_estimator()),
+            ("kalman", cp.kalman_estimator(*noise)),
+        ):
+            estimates = []
+
+            def recorded(z, F):
+                estimates.append(estimator(z, F))
+                return estimates[-1]
+
+            control = cp.with_sensors(
+                cp.pid_angle(), recorded, *noise, np.random.default_rng(0))
+            states = cp.simulate([0, 0, 0, 0], control, 10.0)
+            true = states[:: round(cp.CONTROL_DT / cp.DT)]
+            errors[name] = np.sqrt(np.mean((estimates - true) ** 2, axis=0))
+        print(f"\nRMS errors [m, m/s, rad, rad/s]: {errors}")
+        np.testing.assert_array_less(5 * errors["kalman"][[1, 3]], errors["difference"][[1, 3]])
+
+
+class DisturbanceTest(unittest.TestCase):
+    def test_random_force_has_the_requested_statistics(self):
+        force = cp.random_force(2000.0, seed=0, std=0.05, correlation_time=0.3)
+        lag = round(0.3 / cp.DT)
+        correlation = np.corrcoef(force[:-lag], force[lag:])[0, 1]
+        self.assertLess(abs(force.mean()), 0.005)
+        self.assertAlmostEqual(force.std(), 0.05, delta=0.005)
+        self.assertAlmostEqual(correlation, np.exp(-1), delta=0.05)
+
+    def test_constant_disturbance_equals_a_push_on_the_pendulum(self):
+        push = cp.simulate([0, 0, 0, 0], cp.pid_position(), 1.0,
+                           [(0.0, 1.0, "pendulum", 0.2)])
+        force = cp.simulate([0, 0, 0, 0], cp.pid_position(), 1.0,
+                            disturbance=np.full(round(1.0 / cp.DT), 0.2))
+        np.testing.assert_array_equal(push, force)
+
+
+class ControllerTest(unittest.TestCase):
+    def test_position_loop_returns_the_cart_after_a_push(self):
+        for push in ((0.5, 0.15, "cart", 10.0), (0.5, 0.1, "pendulum", 1.0)):
+            with self.subTest(push=push[2]):
+                states = cp.simulate([0, 0, 0, 0], cp.pid_position(), 8.0, [push])
+                x, v, th, w = states.T
+                self.assertLess(abs(x).max(), 0.25)
+                self.assertLess(abs(x[-1]), 0.005)
+                self.assertLess(abs(v[-1]), 0.005)
+                self.assertLess(abs(th[-1]), 0.005)
+
+    def test_position_loop_moves_the_cart_to_its_target(self):
+        states = cp.simulate([0, 0, 0, 0], cp.pid_position(target=-1.2), 10.0)
+        self.assertGreater(states[:, 0].max(), 0.01)  # first, away from the target
+        np.testing.assert_allclose(states[-1], [-1.2, 0, 0, 0], atol=0.005)
+
+    def test_velocity_loop_stops_the_cart_after_a_push(self):
+        for push in ((0.5, 0.15, "cart", 10.0), (0.5, 0.1, "pendulum", 1.0)):
+            with self.subTest(push=push[2]):
+                states = cp.simulate([0, 0, 0, 0], cp.pid_velocity(), 8.0, [push])
+                x, v, th, w = states.T
+                self.assertLess(abs(x).max(), 0.5)
+                self.assertGreater(abs(x[-1]), 0.05)  # it does not return
+                self.assertLess(abs(v[-1]), 0.005)
+                self.assertLess(abs(th[-1]), 0.005)
+
+    def test_pct_returns_the_cart_after_a_push(self):
+        for push in ((0.5, 0.15, "cart", 10.0), (0.5, 0.1, "pendulum", 1.0)):
+            with self.subTest(push=push[2]):
+                states = cp.simulate([0, 0, 0, 0], cp.pct_hierarchy(), 8.0, [push])
+                self.assertLess(abs(states[:, 0]).max(), 0.25)
+                np.testing.assert_array_less(abs(states[-1]), 0.005)
+
+    def test_pct_moves_the_bob_to_its_reference(self):
+        states = cp.simulate([0, 0, 0, 0], cp.pct_hierarchy(target=0.5), 15.0)
+        self.assertLess(states[:, 0].min(), -0.005)  # first, away from the target
+        np.testing.assert_allclose(states[-1], [0.5, 0, 0, 0], atol=0.005)
+
+    def test_pct_gains_of_the_paper_do_not_balance_this_model(self):
+        control = cp.pct_hierarchy(k1=1.0, k2=20.0, k3=20000.0, k4=0.56, ki=0.51)
+        with np.errstate(all="ignore"):  # a fallen pendulum may diverge
+            angle = cp.simulate([0, 0, 0.05, 0], control, 4.0)[:, 2]
+        self.assertGreater(abs(angle).max(), np.pi / 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

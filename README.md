@@ -1,0 +1,85 @@
+# Inverted Pendulum
+
+Modeling and control of an inverted pendulum: a rod that is unstable in its upright position and must be actively balanced.
+
+The aim is to compare several control policies on the same problems, under the same conditions.
+
+> **Status:** early stage. All results come from simulations with [illustrative parameters](docs/model.md#parameters).
+
+## Case I: Inverted pendulum on cart
+
+A pendulum is attached to a cart that moves along a horizontal track. The only input is the horizontal force on the cart. The goal depends on the [problem](#problems): keeping the pendulum upright, moving the cart while the pendulum stays upright, or swinging the pendulum up from its hanging position.
+
+![Inverted pendulum on a cart: force F pushes the cart, and the pendulum tilts by angle θ from the vertical](images/pendulum-on-cart.svg)
+
+The system is a classic control benchmark because it is:
+
+- **Unstable:** without control, any small deviation from upright grows.
+- **Nonlinear:** linear models are only valid near the equilibrium.
+- **Underactuated:** one input controls two degrees of freedom.
+
+The equations, parameters, and simulator are described in [Model](docs/model.md).
+
+## Problems
+
+In all the animations, a small [random force](docs/model.md#random-force) keeps unbalancing the pendulum, as would happen in reality.
+
+### [Problem I: Keep the pendulum upright](docs/problems/1-balance.md)
+
+The pendulum must stay upright when someone pushes the cart or the pendulum. The cart should also come to a stop once the pendulum is stable. It does not have to return to where it was. The animation shows [PID + velocity](docs/controllers/pid.md#pid--velocity).
+
+![Animation: the cart and then the pendulum are pushed; the pendulum stays upright and the cart slows down](images/problem-1-balance.gif)
+
+### [Problem II: Move the cart to a given position](docs/problems/2-move.md)
+
+The pendulum must stay upright while the cart moves. To move left, the cart must first move right.
+
+![Animation: the cart first moves right, then left to the target, with the pendulum balanced](images/problem-2-move.gif)
+
+### [Problem III: Swing the pendulum up](docs/problems/3-swing-up.md)
+
+The pendulum starts hanging straight down, and the cart must move to bring it upright.
+
+![Animation: the cart swings the hanging pendulum up and then balances it](images/problem-3-swing-up.gif)
+
+## Control strategies
+
+Different control strategies can be applied to each of these problems, for example:
+
+- [PID](docs/controllers/pid.md)
+- [LQR](docs/controllers/lqr.md)
+- [PCT](docs/controllers/pct.md)
+
+Summary:
+
+| Problem | [PID + velocity](docs/controllers/pid.md#pid--velocity) | [PID + position](docs/controllers/pid.md#pid--position) | [LQR](docs/controllers/lqr.md) | [PCT](docs/controllers/pct.md) |
+| --- | --- | --- | --- | --- |
+| [I: Balance](docs/problems/1-balance.md) | Stays up, cart stops but [wanders over time](docs/problems/1-balance.md#random-force) | Stays up, cart returns | Stays up, cart returns | Stays up, cart returns |
+| [II: Move](docs/problems/2-move.md) | Cannot: stops the cart, but not at a target | Reaches the target | Reaches the target, fastest | Reaches the target, slowest |
+| [III: Swing-up](docs/problems/3-swing-up.md) | Cannot swing up: only works near upright | Cannot swing up: only works near upright | Cannot swing up, but balances after an [energy swing-up](docs/controllers/energy-swing-up.md) | Planned |
+
+> **Note:** a [PID on the angle alone](docs/controllers/pid.md#pid-on-the-angle) is not enough, because it does not stop the cart once the pendulum is stable. That is why the table only includes the PID variants that also control the cart.
+
+## Running the code
+
+```bash
+python3 -m pip install numpy scipy matplotlib pillow
+```
+
+| Script | What it does |
+| --- | --- |
+| [`make_gifs.py`](scripts/make_gifs.py) | Generates the animations |
+| [`compare_controllers.py`](scripts/compare_controllers.py) | Compares how the controllers reject pushes and move the cart |
+| [`compare_disturbance.py`](scripts/compare_disturbance.py) | Compares how they balance under the random force |
+| [`compare_noise.py`](scripts/compare_noise.py) | Compares how they tolerate sensor noise |
+| [`test_physics.py`](scripts/test_physics.py) | Checks the simulator |
+
+Run them from the project folder, for example `python3 scripts/make_gifs.py`.
+
+## Next steps
+
+- [ ] Define the physical parameters
+- [x] Implement PCT and compare it on Problems I and II
+- [ ] Test PCT on Problem III
+- [x] Test PID + position on Problem II
+- [ ] Test robustness to actuator limits
