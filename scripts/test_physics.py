@@ -225,6 +225,24 @@ class ControllerTest(unittest.TestCase):
             angle = cp.simulate([0, 0, 0.05, 0], control, 4.0)[:, 2]
         self.assertGreater(abs(angle).max(), np.pi / 2)
 
+    def test_swing_up_ends_balanced_at_the_start(self):
+        for name, control in (
+            ("energy + LQR", cp.swing_up()),
+            ("energy + PID", cp.swing_up(cp.pid_position())),
+            ("PCT", cp.pct_swing_up()),
+        ):
+            with self.subTest(control=name):
+                states = cp.simulate([0, 0, np.pi, 0], control, 10.0)
+                x, v, th, w = states.T
+                tilt = (th + np.pi) % (2 * np.pi) - np.pi
+                self.assertLess(abs(tilt[round(4.0 / cp.DT):]).max(), 0.1)
+                self.assertLess(abs(x).max(), 0.5)
+                np.testing.assert_allclose([x[-1], v[-1], tilt[-1], w[-1]], 0, atol=0.005)
+
+    def test_pct_without_the_energy_level_does_not_swing_up(self):
+        states = cp.simulate([0, 0, np.pi, 0], cp.pct_hierarchy(), 10.0)
+        self.assertLess(np.cos(states[:, 2]).max(), 0)  # never above the pivot
+
 
 if __name__ == "__main__":
     unittest.main()

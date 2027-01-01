@@ -1,17 +1,25 @@
-"""Simulate the three cart-pendulum control problems and render one GIF each.
+"""Simulate the three cart-pendulum problems and render a GIF per control policy.
 
 A small random force keeps unbalancing the pendulum in all of them. Uses the
 simulator in cart_pendulum.py. Requires numpy, pillow, and matplotlib
 (only for its bundled font). Run: python3 scripts/make_gifs.py
 """
 
+import os
+from multiprocessing import Pool
 from pathlib import Path
+
+# The matrices are tiny: one thread per process is faster. Set before numpy loads.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import numpy as np
 from matplotlib import font_manager
 from PIL import Image, ImageDraw, ImageFont
 
-from cart_pendulum import DT, go_to, l, pid_velocity, random_force, simulate, swing_up
+from cart_pendulum import (
+    DT, go_to, l, pct_hierarchy, pct_swing_up, pid_position, pid_velocity,
+    random_force, simulate, swing_up,
+)
 
 FPS = 25
 OUT = Path(__file__).resolve().parent.parent / "images"
@@ -118,46 +126,70 @@ def render(name, states, caption, marks=(), pushes=(), speed=1.0):
     print(f"{path.name}: {len(frames)} frames, {path.stat().st_size / 1024:.0f} KiB")
 
 
-START_II, TARGET_II = 0.6, -0.6
 SEED = 0  # of the random force
+START_I = 0.2
+PUSHES_I = [(1.0, 0.15, "cart", 10.0), (3.5, 0.1, "pendulum", -1.0)]
+START_II, TARGET_II, MOVE_AT = 0.6, -0.6, 0.5
 
 
-def main():
-    pushes = [(1.0, 0.15, "cart", 10.0), (3.5, 0.1, "pendulum", -1.0)]
-    s1 = simulate([0.2, 0, 0, 0], pid_velocity(), 9.0, pushes, random_force(9.0, SEED))
-    print("I:   max |theta| [deg]", np.degrees(abs(s1[:, 2]).max()).round(1),
-          "x range", s1[:, 0].min().round(2), s1[:, 0].max().round(2))
-    assert abs(s1[:, 2]).max() < 0.35 and abs(s1[:, 0]).max() < 1.3
+def lqr():
+    return go_to(0, 0, 0)
 
-    s2 = simulate([START_II, 0, 0, 0], go_to(START_II, TARGET_II, 0.5), 4.5,
-                  disturbance=random_force(4.5, SEED))
-    t = np.arange(len(s2)) * DT
-    left = t[(t > 0.6) & (s2[:, 0] < START_II)][0]  # passes the start again
-    arrived = t[s2[:, 0] < TARGET_II + 0.03][0]
-    print("II:  x range", s2[:, 0].min().round(3), s2[:, 0].max().round(3),
-          "final", s2[-1, 0].round(3), "arrived after [s]", (arrived - 0.5).round(2),
-          "max |theta| [deg]", np.degrees(abs(s2[:, 2]).max()).round(1))
-    assert s2[:, 0].max() > START_II + 0.01 and abs(s2[-1, 0] - TARGET_II) < 0.15
 
-    s3 = simulate([0, 0, np.pi, 0], swing_up(), 9.0, disturbance=random_force(9.0, SEED))
-    err = abs((s3[:, 2] + np.pi) % (2 * np.pi) - np.pi)
-    up = np.nonzero(err < 0.1)[0][0] * DT
-    print("III: upright after [s]", round(up, 2), "x range",
-          s3[:, 0].min().round(2), s3[:, 0].max().round(2),
-          "max |theta| after [deg]", np.degrees(err[round(up / DT):].max()).round(1))
-    assert err[round(up / DT):].max() < 0.5 and abs(s3[:, 0]).max() < 1.3
+# File: controller. Those of Problems I and II hold the cart at 0; reach() moves it.
+BALANCE = {
+    "problem-1-balance.gif": pid_velocity,
+    "problem-1-pid-position.gif": pid_position,
+    "problem-1-lqr.gif": lqr,
+    "problem-1-pct.gif": pct_hierarchy,
+}
+MOVE = {
+    "problem-2-move.gif": lqr,
+    "problem-2-pid-position.gif": pid_position,
+    "problem-2-pct.gif": pct_hierarchy,
+}
+SWING_UP = {
+    "problem-3-swing-up.gif": swing_up,
+    "problem-3-pid-velocity.gif": lambda: swing_up(pid_velocity()),
+    "problem-3-pid-position.gif": lambda: swing_up(pid_position()),
+    "problem-3-pct.gif": pct_swing_up,
+}
 
-    def caption_1(t, s):
-        if t < 1.0:
-            return "Balancing"
-        if t < 2.0:
+
+def reach(control, position):
+    """Make a controller that holds the cart at 0 hold it at position(t) instead."""
+    return lambda t, s: control(t, s - [position(t), 0, 0, 0])
+
+
+def balance(name):
+    control = reach(BALANCE[name](), lambda t: START_I)
+    states = simulate([START_I, 0, 0, 0], control, 9.0, PUSHES_I, random_force(9.0, SEED))
+    x, tilt = states[:, 0], np.degrees(abs(states[:, 2]))
+    print(f"{name}: max tilt {tilt.max():.1f} deg, cart {x.min():.2f} to {x.max():.2f} m, "
+          f"ends at {x[-1]:.2f} m")
+    assert tilt.max() < 20 and abs(x).max() < 1.3
+
+    def caption(t, s):
+        if 1.0 <= t < 2.0:
             return "The cart is pushed"
-        if t < 3.5:
-            return "Balancing"
-        return "The pendulum is pushed" if t < 4.5 else "Balancing"
+        return "The pendulum is pushed" if 3.5 <= t < 4.5 else "Balancing"
 
-    def caption_2(t, s):
-        if t < 0.5:
+    render(name, states, caption, pushes=PUSHES_I)
+
+
+def move(name):
+    control = reach(MOVE[name](), lambda t: TARGET_II if t >= MOVE_AT else START_II)
+    states = simulate([START_II, 0, 0, 0], control, 6.0, disturbance=random_force(6.0, SEED))
+    t, x = np.arange(len(states)) * DT, states[:, 0]
+    left = t[(t > MOVE_AT + 0.1) & (x < START_II)][0]  # passes the start again
+    arrived = t[x < TARGET_II + 0.03][0]
+    print(f"{name}: arrives after {arrived - MOVE_AT:.2f} s, cart {x.min():.2f} to "
+          f"{x.max():.2f} m, ends at {x[-1]:.2f} m, "
+          f"max tilt {np.degrees(abs(states[:, 2]).max()):.1f} deg")
+    assert x.max() > START_II + 0.01 and abs(x[-1] - TARGET_II) < 0.15
+
+    def caption(t, s):
+        if t < MOVE_AT:
             return "Balancing at the start (half speed)"
         if t < left:
             return "First, the cart moves right (half speed)"
@@ -165,13 +197,30 @@ def main():
             return "Then it moves left to the target (half speed)"
         return "Balancing at the target (half speed)"
 
-    def caption_3(t, s):
-        return "Swinging up" if t < up else "Balancing"
+    marks = [(START_II, "start", GRAY), (TARGET_II, "target", GREEN)]
+    render(name, states, caption, marks, speed=0.5)
 
-    render("problem-1-balance.gif", s1, caption_1, pushes=pushes)
-    render("problem-2-move.gif", s2, caption_2,
-           [(START_II, "start", GRAY), (TARGET_II, "target", GREEN)], speed=0.5)
-    render("problem-3-swing-up.gif", s3, caption_3)
+
+def swing(name):
+    states = simulate([0, 0, np.pi, 0], SWING_UP[name](), 9.0,
+                      disturbance=random_force(9.0, SEED))
+    x, tilt = states[:, 0], abs((states[:, 2] + np.pi) % (2 * np.pi) - np.pi)
+    first = np.nonzero(tilt < 0.1)[0][0]
+    print(f"{name}: upright after {first * DT:.2f} s, cart {x.min():.2f} to {x.max():.2f} m, "
+          f"max tilt from then on {np.degrees(tilt[first:].max()):.1f} deg")
+    assert tilt[first:].max() < 0.5 and abs(x).max() < 1.3
+    render(name, states, lambda t, s: "Swinging up" if t < first * DT else "Balancing")
+
+
+def make(job):
+    job[0](job[1])
+
+
+def main():
+    jobs = [(f, name) for f, names in ((balance, BALANCE), (move, MOVE), (swing, SWING_UP))
+            for name in names]
+    with Pool(max(1, (os.cpu_count() or 2) - 2)) as pool:
+        pool.map(make, jobs, chunksize=1)
 
 
 if __name__ == "__main__":

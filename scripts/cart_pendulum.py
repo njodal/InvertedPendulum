@@ -140,22 +140,42 @@ def go_to(start, target, t_start):
     return control
 
 
-def swing_up():
-    K = lqr_gain(np.diag([10.0, 1.0, 10.0, 1.0]), 0.5)
+def pendulum_energy(th, w):
+    """Energy of the pendulum, zero when it stands still upright."""
+    return 0.5 * J * w**2 + m * g * l * (np.cos(th) - 1)
+
+
+def swing_then_balance(swing, balance):
+    """Use swing until the pendulum is slow and close to upright, then balance."""
     balancing = False
 
     def control(t, s):
         nonlocal balancing
         x, v, th, w = s
-        err = (th + np.pi) % (2 * np.pi) - np.pi
+        err = (th + np.pi) % (2 * np.pi) - np.pi  # tilt from the nearest upright
         if abs(err) < 0.35 and abs(w) < 3.0:
             balancing = True
         if balancing:
-            return -K @ [x, v, err, w]
+            return balance(t, np.array([x, v, err, w]))
+        return swing(t, s)
+
+    return control
+
+
+def swing_up(balance=None):
+    """Swing up by pumping energy, then balance: with LQR unless given another."""
+    if balance is None:
+        K = lqr_gain(np.diag([10.0, 1.0, 10.0, 1.0]), 0.5)
+
+        def balance(t, s):
+            return -K @ s
+
+    def pump(t, s):
+        x, v, th, w = s
         if t < 0.5:
             return 0.0
-        # Pump energy (zero at upright) through the cart acceleration.
-        energy = 0.5 * J * w**2 + m * g * l * (np.cos(th) - 1)
+        # Pump energy through the cart acceleration.
+        energy = pendulum_energy(th, w)
         acc = 4.0 * np.sign(energy * w * np.cos(th)) * min(1, abs(energy) / 0.15)
         if t < 0.7:
             acc = 3.0  # kick: at rest there is no motion to amplify
@@ -166,7 +186,33 @@ def swing_up():
             + m * l * (alpha * np.cos(th) - w**2 * np.sin(th))
         )
 
-    return control
+    return swing_then_balance(pump, balance)
+
+
+def pct_swing_up(k_energy=7.0, k_center=3.0, k4=21.0, energy_ref=0.05):
+    """Swing up with an energy level on top of a PCT hierarchy, then balance.
+
+    The energy error scales how the offset between bob and cart sets the reference
+    of the cart velocity. The cart then accelerates against the horizontal motion
+    of the bob relative to it, which adds energy. The energy is measured as a
+    fraction of what it takes to go from hanging to upright; its reference is
+    slightly above zero, to arrive in spite of the random force. Near upright,
+    pct_hierarchy takes over.
+    """
+    length = J / (m * l)  # of the equivalent point-mass pendulum
+
+    def swing(t, s):
+        x, v, th, w = s
+        if t < 0.5:
+            return 0.0
+        energy = pendulum_energy(th, w) / (2 * m * g * l)
+        offset = length * np.sin(th)  # bob - cart
+        cart_velocity_ref = -k_energy * (energy_ref - energy) * offset - k_center * x
+        if t < 0.7:
+            cart_velocity_ref = 3.0 * (t - 0.5)  # the same kick as in swing_up
+        return k4 * (cart_velocity_ref - v)
+
+    return swing_then_balance(swing, pct_hierarchy())
 
 
 def difference_estimator():

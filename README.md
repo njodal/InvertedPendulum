@@ -44,13 +44,13 @@ The pendulum must stay upright when someone pushes the cart or the pendulum. The
 
 ### [Problem II: Move the cart to a given position](docs/problems/2-move.md)
 
-The pendulum must stay upright while the cart moves. To move left, the cart must first move right.
+The pendulum must stay upright while the cart moves. To move left, the cart must first move right. The animation shows [LQR](docs/controllers/lqr.md).
 
 ![Animation: the cart first moves right, then left to the target, with the pendulum balanced](images/problem-2-move.gif)
 
 ### [Problem III: Swing the pendulum up](docs/problems/3-swing-up.md)
 
-The pendulum starts hanging straight down, and the cart must move to bring it upright.
+The pendulum starts hanging straight down, and the cart must move to bring it upright. The animation shows an [energy swing-up](docs/controllers/energy-swing-up.md) followed by [LQR](docs/controllers/lqr.md).
 
 ![Animation: the cart swings the hanging pendulum up and then balances it](images/problem-3-swing-up.gif)
 
@@ -62,9 +62,51 @@ How each control policy does on each problem:
 | --- | --- | --- | --- | --- |
 | [I: Balance](docs/problems/1-balance.md) | Stays up, cart stops but [wanders over time](docs/problems/1-balance.md#random-force) | Stays up, cart returns | Stays up, cart returns | Stays up, cart returns |
 | [II: Move](docs/problems/2-move.md) | Cannot: stops the cart, but not at a target | Reaches the target | Reaches the target, fastest | Reaches the target, slowest |
-| [III: Swing-up](docs/problems/3-swing-up.md) | Cannot swing up: only works near upright | Cannot swing up: only works near upright | Cannot swing up, but balances after an [energy swing-up](docs/controllers/energy-swing-up.md) | Planned |
+| [III: Swing-up](docs/problems/3-swing-up.md) | Works after an [energy swing-up](docs/controllers/energy-swing-up.md), but the cart wanders | Works after an [energy swing-up](docs/controllers/energy-swing-up.md) | Works after an [energy swing-up](docs/controllers/energy-swing-up.md) | Works, with an added [energy level](docs/controllers/pct.md#swing-up) |
 
 > **Note:** a [PID on the angle alone](docs/controllers/pid.md#pid-on-the-angle) is not enough, because it does not stop the cart once the pendulum is stable. That is why the table only includes the PID variants that also control the cart.
+
+### Details on Problem I
+
+All the policies receive the same two pushes, first on the cart and then on the pendulum, and the same random force:
+
+| [PID + velocity](docs/controllers/pid.md#pid--velocity) | [PID + position](docs/controllers/pid.md#pid--position) |
+| --- | --- |
+| <img src="images/problem-1-balance.gif" width="400" alt="PID + velocity: the pendulum stays upright and the cart slows down away from the start"> | <img src="images/problem-1-pid-position.gif" width="400" alt="PID + position: the pendulum stays upright and the cart returns"> |
+
+| [LQR](docs/controllers/lqr.md) | [PCT](docs/controllers/pct.md) |
+| --- | --- |
+| <img src="images/problem-1-lqr.gif" width="400" alt="LQR: the pendulum stays upright and the cart returns"> | <img src="images/problem-1-pct.gif" width="400" alt="PCT: the pendulum stays upright and the cart returns"> |
+
+PID + velocity stops the cart wherever it is. The other three bring it back near the start. See the [full comparison](docs/problems/1-balance.md#controller-comparison).
+
+### Details on Problem II
+
+The cart must move 1.2 m to the left. The animations run at half speed:
+
+| [PID + position](docs/controllers/pid.md#pid--position) | [LQR](docs/controllers/lqr.md) |
+| --- | --- |
+| <img src="images/problem-2-pid-position.gif" width="400" alt="PID + position: the cart first moves right, then left to the target"> | <img src="images/problem-2-move.gif" width="400" alt="LQR: the cart first moves right, then left to the target, faster than the others"> |
+
+| [PCT](docs/controllers/pct.md) | |
+| --- | --- |
+| <img src="images/problem-2-pct.gif" width="400" alt="PCT: the cart first moves right, then left to the target, slower than the others"> | |
+
+LQR arrives first, but tilts the pendulum the most. [PID + velocity](docs/controllers/pid.md#pid--velocity) is not shown because it cannot move the cart to a target. Near the target, the random force keeps moving the cart slightly. See the [full comparison](docs/problems/2-move.md#controller-comparison).
+
+### Details on Problem III
+
+PID and LQR balance the pendulum after an [energy swing-up](docs/controllers/energy-swing-up.md), so their animations start the same way. PCT also does the swing-up:
+
+| [PID + velocity](docs/controllers/pid.md#pid--velocity) | [PID + position](docs/controllers/pid.md#pid--position) |
+| --- | --- |
+| <img src="images/problem-3-pid-velocity.gif" width="400" alt="Energy swing-up, then PID + velocity balances the pendulum"> | <img src="images/problem-3-pid-position.gif" width="400" alt="Energy swing-up, then PID + position balances the pendulum"> |
+
+| [LQR](docs/controllers/lqr.md) | [PCT](docs/controllers/pct.md#swing-up) |
+| --- | --- |
+| <img src="images/problem-3-swing-up.gif" width="400" alt="Energy swing-up, then LQR balances the pendulum"> | <img src="images/problem-3-pct.gif" width="400" alt="PCT swings the pendulum up and balances it"> |
+
+All of them keep the pendulum up. See the [full comparison](docs/problems/3-swing-up.md#controller-comparison).
 
 ## Running the code
 
@@ -74,10 +116,11 @@ python3 -m pip install numpy scipy matplotlib pillow
 
 | Script | What it does |
 | --- | --- |
-| [`make_gifs.py`](scripts/make_gifs.py) | Generates the animations |
+| [`make_gifs.py`](scripts/make_gifs.py) | Generates the animations, one per problem and control policy |
 | [`compare_controllers.py`](scripts/compare_controllers.py) | Compares how the controllers reject pushes and move the cart |
 | [`compare_disturbance.py`](scripts/compare_disturbance.py) | Compares how they balance under the random force |
 | [`compare_noise.py`](scripts/compare_noise.py) | Compares how they tolerate sensor noise |
+| [`compare_swing_up.py`](scripts/compare_swing_up.py) | Compares the ways to swing the pendulum up and balance it |
 | [`test_physics.py`](scripts/test_physics.py) | Checks the simulator |
 
 Run them from the project folder, for example `python3 scripts/make_gifs.py`.
@@ -86,7 +129,7 @@ Run them from the project folder, for example `python3 scripts/make_gifs.py`.
 
 - [ ] Define the physical parameters
 - [x] Implement PCT and compare it on Problems I and II
-- [ ] Test PCT on Problem III
+- [x] Test PCT on Problem III
 - [x] Test PID + position on Problem II
 - [ ] Test robustness to actuator limits
 - [ ] Add Case II: Inverted pendulum on wheels

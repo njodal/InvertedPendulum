@@ -58,8 +58,8 @@ The simulator is in [`scripts/cart_pendulum.py`](../scripts/cart_pendulum.py). T
 
 Without disturbances, a pendulum that starts exactly upright would stay there forever. To avoid this, the simulator can apply a small random horizontal force to the center of mass of the pendulum, like an irregular breeze. It is Gaussian with zero mean, has a standard deviation of 0.05 N (about 2.5% of the weight of the pendulum), and varies smoothly, over about 0.3 s.
 
-All the animations and the [random force comparison](problems/1-balance.md#random-force) include it. The other comparisons do not, so that the response to each push or movement is clear.
+All the animations, the [random force comparison](problems/1-balance.md#random-force), and part of the [swing-up comparison](problems/3-swing-up.md#controller-comparison) include it. The other comparisons do not, so that the response to each push or movement is clear.
 
 ## Tests
 
-[`scripts/test_physics.py`](../scripts/test_physics.py) checks the simulator: the nonlinear model must satisfy the energy and momentum balances, and the integrator must conserve energy and agree with SciPy. It also checks the controller sampling, the sensor model, the random force, the Kalman filter, and that the position loop and the PCT controller return the cart. It requires `numpy` and `scipy`.
+[`scripts/test_physics.py`](../scripts/test_physics.py) checks the simulator: the nonlinear model must satisfy the energy and momentum balances, and the integrator must conserve energy and agree with SciPy. It also checks the controller sampling, the sensor model, the random force, the Kalman filter, that the position loop and the PCT controller return the cart, and that the swing-ups end balanced. It requires `numpy` and `scipy`.

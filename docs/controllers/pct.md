@@ -25,6 +25,28 @@ It differs from the paper in three ways:
 - **Sign of level 3:** with the signs as printed in Eq. 5, the cart moves away from the bob and the pendulum falls, also with the parameters and gains of the paper. With the sign of level 2's output reversed, it balances.
 - **Leak and saturation limit:** the paper does not give them. The leak was tuned, and the limit is the offset at a 30° lean.
 
+## Swing-up
+
+The hierarchy above cannot swing the pendulum up: it only works near upright. For [Problem III](../problems/3-swing-up.md), another hierarchy, which is not in the paper, brings the pendulum up:
+
+| Level | Perception | Output |
+| --- | --- | --- |
+| 1 | Energy of the pendulum | Gain from the bob − cart offset to the cart velocity |
+| 2 | Bob − cart offset and cart position | Reference for the cart velocity |
+| 3 | Cart velocity | Force on the cart |
+
+With the energy $E$ as a fraction of what it takes to go from hanging to upright, zero when upright, and $d$ the bob − cart offset, the reference for the cart velocity is:
+
+$$
+v_{ref} = -k_E (E_{ref} - E) d - k_c x
+$$
+
+While energy is missing, the cart accelerates against the horizontal motion of the bob relative to it, which adds energy. The last term keeps the cart near the center.
+
+As in the [energy swing-up](energy-swing-up.md), a short kick starts the motion, and the balancing hierarchy takes over when the pendulum is within 0.35 rad of upright and slower than 3 rad/s.
+
+Gains: $k_E = 7$, $k_c = 3$, $k_4 = 21$, $E_{ref} = 0.05$ (`pct_swing_up`). They are sensitive: with $k_E = 10$, $k_c = 2$ and $E_{ref} = 0$, 4 of 40 runs with the [random force](../model.md#random-force) failed.
+
 ## Alternative hierarchy
 
 Another possible hierarchy, not implemented, from top to bottom:
@@ -40,3 +62,4 @@ Another possible hierarchy, not implemented, from top to bottom:
 
 - [Problem I: Keep the pendulum upright](../problems/1-balance.md)
 - [Problem II: Move the cart to a given position](../problems/2-move.md)
+- [Problem III: Swing the pendulum up](../problems/3-swing-up.md)

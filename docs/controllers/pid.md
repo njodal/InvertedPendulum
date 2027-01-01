@@ -49,3 +49,4 @@ All three are in [`scripts/cart_pendulum.py`](../../scripts/cart_pendulum.py).
 
 - [Problem I: Keep the pendulum upright](../problems/1-balance.md)
 - [Problem II: Move the cart to a given position](../problems/2-move.md), only PID + position
+- [Problem III: Swing the pendulum up](../problems/3-swing-up.md), to balance at the top
