@@ -2,7 +2,7 @@
 
 Modeling and control of an inverted pendulum: a rod that is unstable in its upright position and must be actively balanced.
 
-The aim is to compare several control policies on the same problems, under the same conditions.
+The aim is to compare different cases of the inverted pendulum (pendulum on a cart, pendulum on wheels, double pendulum, etc.) under different control policies (PID, LQR, PCT, etc.).
 
 > **Status:** early stage. All results come from simulations with [illustrative parameters](docs/model.md#parameters).
 
