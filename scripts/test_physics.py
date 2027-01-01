@@ -13,6 +13,7 @@ from scipy.linalg import expm, solve_discrete_are
 import cart_pendulum as cp
 import compare_tuning as ct
 from cart_pendulum import I, M, b, g, l, m
+from sensory_network import SensoryNetwork, sensor_activity, trained_network
 
 
 def com_velocity(s):
@@ -281,6 +282,56 @@ class ControllerTest(unittest.TestCase):
     def test_pct_without_the_energy_level_does_not_swing_up(self):
         states = cp.simulate([0, 0, np.pi, 0], cp.pct_hierarchy(), 10.0)
         self.assertLess(np.cos(states[:, 2]).max(), 0)  # never above the pivot
+
+
+class SensoryNetworkTest(unittest.TestCase):
+    def network(self, weight, to_right):
+        """A network in which every synapse has the same weight and target."""
+        network = SensoryNetwork(np.ones(4), 10.0, 0.01, np.random.default_rng(0))
+        network.weights[:] = weight
+        network.to_right[:] = to_right
+        return network
+
+    def test_each_error_activates_only_the_sensor_of_its_side(self):
+        np.testing.assert_allclose(
+            sensor_activity([2.0, -3.0, 0.0, 1.0], [2.0, 1.0, 1.0, 0.5]),
+            [1, 0, 0, 2, 0, 3, 0, 0])
+
+    def test_learning_rule(self):
+        # 25 synapses of weight 0.01 from a sensor at 0.5: neuron at 0.125, potentiation.
+        network = self.network(0.01, True)
+        force = network.control(0.0, np.array([0.5, 0, 0, 0]))
+        self.assertAlmostEqual(force, 10 * 0.125)
+        np.testing.assert_allclose(network.weights[0], 0.02)
+        # A silent sensor does not change while the neuron is not too active.
+        np.testing.assert_allclose(network.weights[1], 0.01)
+        # Weight 0.1 and a sensor at 0.8: neuron at 2, depression of all its synapses.
+        network = self.network(0.1, True)
+        network.control(0.0, np.array([0.8, 0, 0, 0]))
+        np.testing.assert_allclose(network.weights, 0.09)
+        self.assertTrue(network.to_right.all())
+        # Sensor and neuron above 1: only those synapses start again, some elsewhere.
+        network = self.network(0.1, True)
+        network.control(0.0, np.array([1.5, 0, 0, 0]))
+        np.testing.assert_array_equal(network.weights[0], 0)
+        self.assertTrue(0 < network.to_right[0].sum() < len(network.to_right[0]))
+        self.assertTrue(network.to_right[1:].all())
+
+    def test_gains_reproduce_the_network_once_it_stops_learning(self):
+        rng = np.random.default_rng(0)
+        network = SensoryNetwork(np.array([0.5, 0.6, 0.1, 0.7]), 80.0, 0.01, rng)
+        network.weights = rng.random(network.weights.shape)
+        network.learning = False
+        control = trained_network(*network.gains())
+        for s in rng.normal(size=(20, 4)):
+            self.assertAlmostEqual(control(0.0, s), network.control(0.0, s))
+
+    def test_saved_network_returns_the_cart_after_a_push(self):
+        for push in ((0.5, 0.15, "cart", 10.0), (0.5, 0.1, "pendulum", 1.0)):
+            with self.subTest(push=push[2]):
+                states = cp.simulate([0, 0, 0, 0], trained_network(), 15.0, [push])
+                self.assertLess(abs(states[:, 2]).max(), np.radians(20))
+                np.testing.assert_array_less(abs(states[-1]), 0.02)
 
 
 if __name__ == "__main__":

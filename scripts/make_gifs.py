@@ -20,6 +20,7 @@ from cart_pendulum import (
     DT, go_to, l, pct_hierarchy, pct_swing_up, pid_position, pid_velocity,
     random_force, simulate, swing_up,
 )
+from sensory_network import trained_network
 
 FPS = 25
 OUT = Path(__file__).resolve().parent.parent / "images"
@@ -142,6 +143,7 @@ BALANCE = {
     "problem-1-pid-position.gif": pid_position,
     "problem-1-lqr.gif": lqr,
     "problem-1-pct.gif": pct_hierarchy,
+    "problem-1-network.gif": trained_network,
 }
 MOVE = {
     "problem-2-move.gif": lqr,

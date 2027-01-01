@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 370" width="800" height="370" role="img" aria-labelledby="t d">
+  <title id="t">Sensory learning network</title>
+  <desc id="d">Four pairs of sensors, for errors to the right and to the left, connect through synapses that learn to two motor neurons. The difference between the two neurons sets the force on the cart.</desc>
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2f6fa8"/></marker>
+    <marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker>
+  </defs>
+  <rect width="800" height="370" fill="#fff"/>
+  <g fill="none" stroke="#333" stroke-width="1.1" opacity="0.45">
+    <path d="M201 48L367 105"/>
+    <path d="M201 48L367 255"/>
+    <path d="M201 84L367 105"/>
+    <path d="M201 84L367 255"/>
+    <path d="M201 120L367 105"/>
+    <path d="M201 120L367 255"/>
+    <path d="M201 156L367 105"/>
+    <path d="M201 156L367 255"/>
+    <path d="M201 192L367 105"/>
+    <path d="M201 192L367 255"/>
+    <path d="M201 228L367 105"/>
+    <path d="M201 228L367 255"/>
+    <path d="M201 264L367 105"/>
+    <path d="M201 264L367 255"/>
+    <path d="M201 300L367 105"/>
+    <path d="M201 300L367 255"/>
+  </g>
+  <g fill="none" stroke="#333" stroke-width="1.5">
+    <path d="M412 115L487 165" marker-end="url(#k)"/>
+    <path d="M412 245L487 195" marker-end="url(#k)"/>
+  </g>
+  <path d="M516 180H607" fill="none" stroke="#c0392b" stroke-width="2.5" marker-end="url(#r)"/>
+  <path d="M685 90V147" fill="none" stroke="#c0392b" stroke-width="2.5" marker-end="url(#r)"/>
+  <path d="M685 210V342H190V315" fill="none" stroke="#2f6fa8" stroke-width="1.5" marker-end="url(#b)"/>
+  <g stroke="#333" stroke-width="2">
+    <circle cx="190" cy="48" r="11" fill="#fff"/>
+    <circle cx="190" cy="84" r="11" fill="#fff"/>
+    <circle cx="190" cy="120" r="11" fill="#fff"/>
+    <circle cx="190" cy="156" r="11" fill="#fff"/>
+    <circle cx="190" cy="192" r="11" fill="#fff"/>
+    <circle cx="190" cy="228" r="11" fill="#fff"/>
+    <circle cx="190" cy="264" r="11" fill="#fff"/>
+    <circle cx="190" cy="300" r="11" fill="#fff"/>
+    <circle cx="390" cy="105" r="24" fill="#d5dee6"/>
+    <circle cx="390" cy="255" r="24" fill="#d5dee6"/>
+    <circle cx="500" cy="180" r="14" fill="#fff"/>
+    <rect x="610" y="150" width="150" height="60" rx="5" fill="#fff"/>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#222" text-anchor="middle">
+    <text x="168" y="53" text-anchor="end" font-size="13">position, right</text>
+    <text x="168" y="89" text-anchor="end" font-size="13">velocity, right</text>
+    <text x="168" y="125" text-anchor="end" font-size="13">angle, right</text>
+    <text x="168" y="161" text-anchor="end" font-size="13">ang. velocity, right</text>
+    <text x="168" y="197" text-anchor="end" font-size="13">position, left</text>
+    <text x="168" y="233" text-anchor="end" font-size="13">velocity, left</text>
+    <text x="168" y="269" text-anchor="end" font-size="13">angle, left</text>
+    <text x="168" y="305" text-anchor="end" font-size="13">ang. velocity, left</text>
+    <text x="75" y="24" font-weight="bold">sensors</text>
+    <text x="270" y="24" font-weight="bold">synapses that learn</text>
+    <text x="390" y="66" font-weight="bold">motor neurons</text>
+    <text x="390" y="110">right</text>
+    <text x="390" y="260">left</text>
+    <text x="478" y="152">+</text>
+    <text x="478" y="218">−</text>
+    <text x="562" y="170" fill="#c0392b" font-size="13">force</text>
+    <text x="685" y="82" fill="#c0392b" font-size="13">disturbances</text>
+    <text x="685" y="176" font-weight="bold">Cart and</text>
+    <text x="685" y="194" font-weight="bold">pendulum</text>
+    <text x="400" y="361" fill="#2f6fa8" font-size="13">full state, estimated from the sensors</text>
+  </g>
+</svg>

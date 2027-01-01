@@ -16,7 +16,9 @@ Traditional policies are based on [Control Theory](https://en.wikipedia.org/wiki
 - **[LQR](docs/controllers/lqr.md):** unlike PID, it controls the pendulum and the cart together, with a single set of gains. The gains are not tuned by hand: they are computed from a model of the system, as the best trade-off between error and effort.
 - **[PCT](docs/controllers/pct.md):** similar to PID, but based on [Perceptual Control Theory](https://en.wikipedia.org/wiki/Perceptual_control_theory): a hierarchy of simple loops, where each one sets the reference of the one below.
 
-AI-based policies use techniques such as [reinforcement learning](https://en.wikipedia.org/wiki/Reinforcement_learning) or [neural networks](https://en.wikipedia.org/wiki/Neural_network_(machine_learning)). None has been implemented yet.
+AI-based policies use techniques such as [reinforcement learning](https://en.wikipedia.org/wiki/Reinforcement_learning) or [neural networks](https://en.wikipedia.org/wiki/Neural_network_(machine_learning)). One has been implemented:
+
+- **[Sensory learning network](docs/controllers/sensory-network.md):** a small neural network that learns while it controls, with a local rule and no model. It is a reconstruction of a network by the founders of IntuiCell.
 
 ## Case I: Inverted pendulum on cart
 
@@ -67,6 +69,8 @@ How each control policy does on each problem:
 > **Note:** a [PID on the angle alone](docs/controllers/pid.md#pid-on-the-angle) is not enough, because it does not stop the cart once the pendulum is stable. That is why the table only includes the PID variants that also control the cart.
 
 The gains were not tuned in the same way for every policy. With [equal tuning](docs/tuning.md) and a Kalman filter for the sensor noise, all the policies in the table perform almost the same on Problems I and II, except that PID + velocity cannot solve Problem II.
+
+The [sensory learning network](docs/controllers/sensory-network.md) is not in the table. With the Kalman filter, it learns to balance in less than a minute, but scores 2.5 times worse than PCT on Problem I and twice as badly on Problem II. It does not solve Problem III.
 
 **PCT stands out because it does not need the Kalman filter:** it works well with velocities estimated directly from noisy sensors, so it needs no model of the system to clean the signal. Without the filter, it is the best on both problems.
 
@@ -133,6 +137,7 @@ python3 -m pip install numpy scipy matplotlib pillow
 | [`compare_swing_up.py`](scripts/compare_swing_up.py) | Compares the ways to swing the pendulum up and balance it |
 | [`compare_pct_leak.py`](scripts/compare_pct_leak.py) | Shows what the leaky integrator of PCT is for |
 | [`compare_tuning.py`](scripts/compare_tuning.py) | Compares the controllers after tuning all of them in the same way |
+| [`train_sensory_network.py`](scripts/train_sensory_network.py) | Trains the sensory learning network and compares it |
 | [`test_physics.py`](scripts/test_physics.py) | Checks the simulator |
 
 Run them from the project folder, for example `python3 scripts/make_gifs.py`.
