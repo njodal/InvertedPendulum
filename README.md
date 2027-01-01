@@ -6,6 +6,18 @@ The aim is to compare different cases of the inverted pendulum (pendulum on a ca
 
 > **Status:** early stage. All results come from simulations with [illustrative parameters](docs/model.md#parameters).
 
+## Control policies
+
+Control policies can be broadly divided into traditional and AI-based.
+
+Traditional policies are based on [Control Theory](https://en.wikipedia.org/wiki/Control_theory):
+
+- **[PID](docs/controllers/pid.md):** the simplest and most widely used. It needs no model, only tuning, but each loop controls a single variable, so controlling both the pendulum and the cart takes nested loops.
+- **[LQR](docs/controllers/lqr.md):** unlike PID, it controls the pendulum and the cart together, with a single set of gains. The gains are not tuned by hand: they are computed from a model of the system, as the best trade-off between error and effort.
+- **[PCT](docs/controllers/pct.md):** similar to PID, but based on [Perceptual Control Theory](https://en.wikipedia.org/wiki/Perceptual_control_theory): a hierarchy of simple loops, where each one sets the reference of the one below.
+
+AI-based policies use techniques such as [reinforcement learning](https://en.wikipedia.org/wiki/Reinforcement_learning) or [neural networks](https://en.wikipedia.org/wiki/Neural_network_(machine_learning)). None has been implemented yet.
+
 ## Case I: Inverted pendulum on cart
 
 A pendulum is attached to a cart that moves along a horizontal track. The only input is the horizontal force on the cart. The goal depends on the [problem](#problems): keeping the pendulum upright, moving the cart while the pendulum stays upright, or swinging the pendulum up from its hanging position.
@@ -42,15 +54,9 @@ The pendulum starts hanging straight down, and the cart must move to bring it up
 
 ![Animation: the cart swings the hanging pendulum up and then balances it](images/problem-3-swing-up.gif)
 
-## Control strategies
+## Comparison
 
-Different control strategies can be applied to each of these problems, for example:
-
-- [PID](docs/controllers/pid.md)
-- [LQR](docs/controllers/lqr.md)
-- [PCT](docs/controllers/pct.md)
-
-Summary:
+How each control policy does on each problem:
 
 | Problem | [PID + velocity](docs/controllers/pid.md#pid--velocity) | [PID + position](docs/controllers/pid.md#pid--position) | [LQR](docs/controllers/lqr.md) | [PCT](docs/controllers/pct.md) |
 | --- | --- | --- | --- | --- |
@@ -83,3 +89,5 @@ Run them from the project folder, for example `python3 scripts/make_gifs.py`.
 - [ ] Test PCT on Problem III
 - [x] Test PID + position on Problem II
 - [ ] Test robustness to actuator limits
+- [ ] Add Case II: Inverted pendulum on wheels
+- [ ] Add Case III: Double inverted pendulum
