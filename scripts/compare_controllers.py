@@ -4,7 +4,12 @@ Prints the metrics and renders images/controller-comparison.png (pushes only). R
 and matplotlib. Run: python3 scripts/compare_controllers.py
 """
 
+import os
+from multiprocessing import Pool
 from pathlib import Path
+
+# The matrices are tiny: one thread per process is faster. Set before numpy loads.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import matplotlib
 
@@ -63,15 +68,34 @@ def survives(make_control, where, force):
 
 
 def largest_push(make_control, where, tolerance=0.05):
-    """Largest push force [N] after which the pendulum stays up, by bisection."""
-    low, high = 0.0, 100.0
+    """Largest push force [N] such that it and all the weaker ones are survived.
+
+    The force increases in steps until the pendulum falls, and only then is the
+    limit refined by bisection. Bisection alone is not enough: a controller may
+    fall after a push and survive a stronger one.
+    """
+    step = PUSHES[where][1] / 20  # 20 steps up to the push of the comparison
+    low = 0.0
+    while survives(make_control, where, low + step):
+        low += step
+        if low > 100:
+            return np.inf
+    high = low + step
     while high - low > tolerance:
         mid = (low + high) / 2
         low, high = (mid, high) if survives(make_control, where, mid) else (low, mid)
     return low
 
 
+def largest_push_of(args):
+    name, where = args
+    return largest_push(CONTROLLERS[name][0], where)
+
+
 def print_metrics():
+    keys = [(name, where) for where in PUSHES for name in CONTROLLERS]
+    with Pool(max(1, (os.cpu_count() or 2) - 2)) as pool:
+        largest = dict(zip(keys, pool.map(largest_push_of, keys, chunksize=1)))
     for where, (duration, force) in PUSHES.items():
         print(f"\n{force:g} N push on the {where} for {duration:g} s")
         for name, (make, _) in CONTROLLERS.items():
@@ -82,7 +106,7 @@ def print_metrics():
                   f"within 0.5 deg after {settled:.1f} s, "
                   f"max |x| in 8 s {abs(s[:, 0]).max():.2f} m, "
                   f"final x {s[-1, 0]:.2f} m at {s[-1, 1]:.3f} m/s, max |F| {abs(F).max():.1f} N, "
-                  f"largest push {largest_push(make, where):.1f} N")
+                  f"largest push {largest[name, where]:.1f} N")
 
 
 def print_move_metrics():

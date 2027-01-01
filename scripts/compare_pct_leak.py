@@ -80,13 +80,21 @@ def print_leaks():
             print(f"leak {leak:4g}, push on the {where:8}: {result}")
 
 
+def largest_push_of(args):
+    level, where = args
+    return largest_push(LEVELS[level], where)
+
+
 def print_levels():
+    pushes = [(name, where) for name in LEVELS for where in PUSHES]
+    with Pool(max(1, (os.cpu_count() or 2) - 2)) as pool:
+        largest = dict(zip(pushes, pool.map(largest_push_of, pushes, chunksize=1)))
     for name, make in LEVELS.items():
         x, tilt, _ = run(make(target=MOVE), 10.0)
         settled = (np.nonzero(abs(x - MOVE) > 0.02)[0][-1] + 1) * DT
         print(f"{name:12} move: within 2 cm after {settled:.1f} s, max tilt "
               f"{tilt.max():.1f} deg; largest push withstood: "
-              + ", ".join(f"{w} {largest_push(make, w):.1f} N" for w in PUSHES))
+              + ", ".join(f"{w} {largest[name, w]:.1f} N" for w in PUSHES))
     keys = [(t, name, 300 + k) for t, n in RUNS.items() for name in LEVELS for k in range(n)]
     with Pool(max(1, (os.cpu_count() or 2) - 2)) as pool:
         results = list(zip(keys, pool.map(trial, keys, chunksize=4)))

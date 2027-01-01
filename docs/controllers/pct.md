@@ -53,8 +53,8 @@ This is the response to the two pushes of [Problem I](../problems/1-balance.md#c
 | --- | --- | --- |
 | Move the cart 1.2 m: time to stay within 2 cm | 3.8 s | 3.6 s |
 | Move the cart 1.2 m: maximum tilt | 13.9° | 16.3° |
-| Largest push withstood by the pendulum | 7.3 N | 7.6 N |
-| Largest push withstood by the cart | 23.3 N | 23.1 N |
+| Largest push withstood by the pendulum | 2.6 N | 2.6 N |
+| Largest push withstood by the cart | 23.3 N | 22.7 N |
 | [Random force](../model.md#random-force): RMS tilt | 1.2° | 1.1° |
 | [Swing-up](#swing-up): runs that stay up | 100 of 100 | 100 of 100 |
 | Sensor noise, with a Kalman filter: RMS force | 2.0 N | 3.4 N |
