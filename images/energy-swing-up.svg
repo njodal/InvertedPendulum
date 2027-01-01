@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 330" width="980" height="330" role="img" aria-labelledby="t d">
+  <title id="t">Energy swing-up</title>
+  <desc id="d">An energy pump and a centering term give the desired cart acceleration, and the model gives the force for it. Near upright, a balancing controller takes over.</desc>
+  <defs>
+    <marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2f6fa8"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker>
+  </defs>
+  <rect width="980" height="330" fill="#fff"/>
+  <g fill="none" stroke="#2f6fa8" stroke-width="1.5">
+    <path d="M880 140V290H45V110H77" marker-end="url(#b)"/>
+    <path d="M45 200H77" marker-end="url(#b)"/>
+    <path d="M525 290V227" marker-end="url(#b)"/>
+    <path d="M420 290V124H447" marker-end="url(#b)"/>
+  </g>
+  <g fill="none" stroke="#333" stroke-width="1.5">
+    <path d="M240 110H283" marker-end="url(#k)"/>
+    <path d="M240 200H300V127" marker-end="url(#k)"/>
+    <path d="M314 110H447" marker-end="url(#k)"/>
+    <path d="M600 110H637" marker-end="url(#k)"/>
+    <path d="M600 200H680V137" marker-end="url(#k)"/>
+  </g>
+  <g fill="none" stroke="#c0392b" stroke-width="2.5">
+    <path d="M720 110H802" marker-end="url(#r)"/>
+    <path d="M880 35V77" marker-end="url(#r)"/>
+  </g>
+  <g stroke-width="2">
+    <rect x="80" y="86" width="160" height="48" rx="5" fill="#d5dee6" stroke="#333"/>
+    <rect x="80" y="176" width="160" height="48" rx="5" fill="#d5dee6" stroke="#333"/>
+    <circle cx="300" cy="110" r="14" fill="#fff" stroke="#333"/>
+    <rect x="450" y="86" width="150" height="48" rx="5" fill="#d5dee6" stroke="#333"/>
+    <rect x="450" y="176" width="150" height="48" rx="5" fill="#d5dee6" stroke="#333"/>
+    <rect x="640" y="86" width="80" height="48" rx="5" fill="#d5dee6" stroke="#333"/>
+    <rect x="805" y="80" width="150" height="60" rx="5" fill="#fff" stroke="#333"/>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#222" text-anchor="middle">
+    <text x="160" y="106">Energy pump</text>
+    <text x="160" y="124">(energy, swing)</text>
+    <text x="160" y="196">Centering</text>
+    <text x="160" y="214">(cart)</text>
+    <text x="300" y="116">+</text>
+    <text x="380" y="84" font-size="13">desired</text>
+    <text x="380" y="100" font-size="13">acceleration</text>
+    <text x="525" y="106">Force needed,</text>
+    <text x="525" y="124">from the model</text>
+    <text x="525" y="196">Balancing</text>
+    <text x="525" y="214">(LQR)</text>
+    <text x="680" y="115">Switch</text>
+    <text x="690" y="180" text-anchor="start" font-size="13">near upright</text>
+    <text x="880" y="106" font-weight="bold">Cart and</text>
+    <text x="880" y="124" font-weight="bold">pendulum</text>
+    <text x="762.5" y="100" fill="#c0392b" font-size="13">force</text>
+    <text x="880" y="28" fill="#c0392b" font-size="13">disturbances</text>
+    <text x="700" y="282" fill="#2f6fa8" font-size="13">state</text>
+  </g>
+</svg>

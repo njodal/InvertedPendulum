@@ -8,6 +8,8 @@ In Perceptual Control Theory, a system acts to keep its *perceptions* at their r
 
 The controller is the four-level hierarchy of [Johnson et al. (2020)](https://doi.org/10.1007/s10846-020-01158-4), from top to bottom:
 
+![PCT hierarchy: each of the four levels compares its perception with its reference, and its output sets the reference of the level below; the lowest level sets the force on the cart](../../images/pct-hierarchy.svg)
+
 | Level | Perception | Output |
 | --- | --- | --- |
 | 1 | Bob position | Reference for the bob velocity |
@@ -28,6 +30,8 @@ It differs from the paper in three ways:
 ## Swing-up
 
 The hierarchy above cannot swing the pendulum up: it only works near upright. For [Problem III](../problems/3-swing-up.md), another hierarchy, which is not in the paper, brings the pendulum up:
+
+![PCT hierarchy for the swing-up: the energy error scales the bob − cart offset into the reference for the cart velocity, a second term centers the cart, and the lowest level sets the force](../../images/pct-swing-up.svg)
 
 | Level | Perception | Output |
 | --- | --- | --- |

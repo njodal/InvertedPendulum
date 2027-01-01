@@ -4,6 +4,8 @@
 
 The linear quadratic regulator uses the full state $s = [x,\ \dot{x},\ \theta,\ \dot{\theta}]^T$:
 
+![Block diagram: a single gain K, computed once from the linear model, Q and R, turns the difference between the full state and the target state into the force on the cart](../../images/lqr.svg)
+
 $$
 F = -K(s - s_{target})
 $$

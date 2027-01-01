@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 590" width="760" height="590" role="img" aria-labelledby="t d">
+  <title id="t">PCT hierarchy that swings the pendulum up</title>
+  <desc id="d">The energy error scales the bob minus cart offset into a reference for the cart velocity, with a term that centers the cart. The lowest level sets the force on the cart.</desc>
+  <defs>
+    <marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2f6fa8"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker>
+  </defs>
+  <rect width="760" height="590" fill="#fff"/>
+  <g fill="none" stroke="#2f6fa8" stroke-width="1.5">
+    <path d="M110 540H40V105"/>
+    <path d="M40 105H97" marker-end="url(#b)"/>
+    <path d="M40 215H97" marker-end="url(#b)"/>
+    <path d="M40 305H97" marker-end="url(#b)"/>
+    <path d="M40 415H97" marker-end="url(#b)"/>
+    <path d="M260 105H343" marker-end="url(#b)"/>
+    <path d="M260 415H343" marker-end="url(#b)"/>
+    <path d="M260 215H343" marker-end="url(#b)"/>
+    <path d="M260 305H307" marker-end="url(#b)"/>
+  </g>
+  <g fill="none" stroke="#333" stroke-width="1.5">
+    <path d="M360 42V88" marker-end="url(#k)"/>
+    <path d="M374 105H462" marker-end="url(#k)"/>
+    <path d="M374 415H462" marker-end="url(#k)"/>
+    <path d="M550 127V161H360V198" marker-end="url(#k)"/>
+    <path d="M374 215H533" marker-end="url(#k)"/>
+    <path d="M410 305H550V232" marker-end="url(#k)"/>
+    <path d="M564 215H640V355H360V398" marker-end="url(#k)"/>
+  </g>
+  <g fill="none" stroke="#c0392b" stroke-width="2.5">
+    <path d="M550 437V507" marker-end="url(#r)"/>
+    <path d="M735 540H641" marker-end="url(#r)"/>
+  </g>
+  <g stroke-width="2">
+    <rect x="100" y="83" width="160" height="44" rx="5" fill="#e3eef7" stroke="#2f6fa8"/>
+    <rect x="100" y="193" width="160" height="44" rx="5" fill="#e3eef7" stroke="#2f6fa8"/>
+    <rect x="100" y="283" width="160" height="44" rx="5" fill="#e3eef7" stroke="#2f6fa8"/>
+    <rect x="100" y="393" width="160" height="44" rx="5" fill="#e3eef7" stroke="#2f6fa8"/>
+    <circle cx="360" cy="105" r="14" fill="#fff" stroke="#333"/>
+    <circle cx="360" cy="415" r="14" fill="#fff" stroke="#333"/>
+    <rect x="465" y="83" width="170" height="44" rx="5" fill="#d5dee6" stroke="#333"/>
+    <rect x="465" y="393" width="170" height="44" rx="5" fill="#d5dee6" stroke="#333"/>
+    <circle cx="360" cy="215" r="14" fill="#fff" stroke="#333"/>
+    <circle cx="550" cy="215" r="14" fill="#fff" stroke="#333"/>
+    <rect x="310" y="283" width="100" height="44" rx="5" fill="#d5dee6" stroke="#333"/>
+    <rect x="110" y="510" width="528" height="60" rx="5" fill="#fff" stroke="#333"/>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#222" text-anchor="middle">
+    <text x="360" y="30" font-weight="bold">Reference from outside: energy to reach upright</text>
+    <text x="52" y="74" text-anchor="start" fill="#2f6fa8" font-size="13">perceptions</text>
+    <text x="180" y="110">Pendulum energy</text>
+    <text x="180" y="220">Bob − cart offset</text>
+    <text x="180" y="310">Cart position</text>
+    <text x="180" y="420">Cart velocity</text>
+    <text x="372" y="85">+</text>
+    <text x="336" y="98">−</text>
+    <text x="412" y="97" fill="#666" font-size="13">error</text>
+    <text x="372" y="395">+</text>
+    <text x="336" y="408">−</text>
+    <text x="412" y="407" fill="#666" font-size="13">error</text>
+    <text x="550" y="110">× (−k<tspan dy="4" font-size="11">E</tspan><tspan dy="-4">)</tspan></text>
+    <text x="550" y="420">× k₄</text>
+    <text x="368" y="155" text-anchor="start" font-size="13">gain</text>
+    <text x="360" y="221">×</text>
+    <text x="550" y="221">+</text>
+    <text x="360" y="310">× (−k<tspan dy="4" font-size="11">c</tspan><tspan dy="-4">)</tspan></text>
+    <text x="368" y="349" text-anchor="start" font-size="13">reference: cart velocity</text>
+    <text x="660" y="110" text-anchor="start" font-weight="bold">Level 1</text>
+    <text x="660" y="220" text-anchor="start" font-weight="bold">Level 2</text>
+    <text x="660" y="420" text-anchor="start" font-weight="bold">Level 3</text>
+    <text x="538" y="480" text-anchor="end" fill="#c0392b">force on the cart</text>
+    <text x="374" y="545" font-weight="bold">Cart and pendulum</text>
+    <text x="692" y="525" fill="#c0392b" font-size="13">disturbances</text>
+  </g>
+</svg>

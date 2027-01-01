@@ -18,6 +18,8 @@ While $E < 0$, accelerating the cart with the sign opposite to $\dot{\theta}\cos
 
 In the implementation:
 
+![Block diagram: an energy pump and a centering term give the desired cart acceleration, the model gives the force for it, and a balancing controller takes over near upright](../../images/energy-swing-up.svg)
+
 1. A short kick starts the motion, because a pendulum at rest has no swing to amplify.
 2. The cart accelerates to add energy, with extra terms that keep it near the center of the track.
 3. When the pendulum is within 0.35 rad of upright and slower than 3 rad/s, [LQR](lqr.md) takes over, or another balancing controller.

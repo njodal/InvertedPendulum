@@ -6,6 +6,8 @@
 
 The controller sees only the pendulum angle, and pushes the cart toward the side the pendulum is falling to:
 
+![Block diagram: a PID turns the difference between the pendulum angle and upright into the force on the cart](../../images/pid-angle.svg)
+
 $$
 F = k_p \theta + k_i \int \theta dt + k_d \dot{\theta}
 $$
@@ -18,6 +20,8 @@ Gains: $k_p = 40$, $k_i = 100$, $k_d = 3$ (`pid_angle`).
 ## PID + velocity
 
 An outer loop on the cart velocity asks the PID for a small tilt against the motion, which brakes the cart:
+
+![Block diagram: the cart velocity sets a target tilt, and a PID on the angle follows it with the force on the cart](../../images/pid-velocity.svg)
 
 $$
 \theta_{target} = -k_v \dot{x}, \qquad
@@ -32,6 +36,8 @@ Gains: $k_p = 90$, $k_i = 1$, $k_d = 13$, $k_v = 0.19$ (`pid_velocity`).
 ## PID + position
 
 This adds the cart position to the outer loop, which asks for a small tilt toward the desired position $x_{target}$:
+
+![Block diagram: the cart position error and the cart velocity set a target tilt, and a PID on the angle follows it with the force on the cart](../../images/pid-position.svg)
 
 $$
 \theta_{target} = -\left(k_x (x - x_{target}) + k_v \dot{x}\right), \qquad
