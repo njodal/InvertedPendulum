@@ -189,7 +189,7 @@ def swing_up(balance=None):
     return swing_then_balance(pump, balance)
 
 
-def pct_swing_up(k_energy=7.0, k_center=3.0, k4=21.0, energy_ref=0.05):
+def pct_swing_up(k_energy=7.0, k_center=3.0, k4=21.0, energy_ref=0.05, balance=None):
     """Swing up with an energy level on top of a PCT hierarchy, then balance.
 
     The energy error scales how the offset between bob and cart sets the reference
@@ -197,7 +197,7 @@ def pct_swing_up(k_energy=7.0, k_center=3.0, k4=21.0, energy_ref=0.05):
     of the bob relative to it, which adds energy. The energy is measured as a
     fraction of what it takes to go from hanging to upright; its reference is
     slightly above zero, to arrive in spite of the random force. Near upright,
-    pct_hierarchy takes over.
+    balance takes over: pct_hierarchy unless given another.
     """
     length = J / (m * l)  # of the equivalent point-mass pendulum
 
@@ -212,7 +212,7 @@ def pct_swing_up(k_energy=7.0, k_center=3.0, k4=21.0, energy_ref=0.05):
             cart_velocity_ref = 3.0 * (t - 0.5)  # the same kick as in swing_up
         return k4 * (cart_velocity_ref - v)
 
-    return swing_then_balance(swing, pct_hierarchy())
+    return swing_then_balance(swing, balance or pct_hierarchy())
 
 
 def difference_estimator():

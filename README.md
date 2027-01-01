@@ -121,6 +121,7 @@ python3 -m pip install numpy scipy matplotlib pillow
 | [`compare_disturbance.py`](scripts/compare_disturbance.py) | Compares how they balance under the random force |
 | [`compare_noise.py`](scripts/compare_noise.py) | Compares how they tolerate sensor noise |
 | [`compare_swing_up.py`](scripts/compare_swing_up.py) | Compares the ways to swing the pendulum up and balance it |
+| [`compare_pct_leak.py`](scripts/compare_pct_leak.py) | Shows what the leaky integrator of PCT is for |
 | [`test_physics.py`](scripts/test_physics.py) | Checks the simulator |
 
 Run them from the project folder, for example `python3 scripts/make_gifs.py`.
