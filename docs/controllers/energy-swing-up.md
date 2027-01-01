@@ -11,7 +11,7 @@ $$
 The cart acceleration changes it at the rate:
 
 $$
-\dot{E} = -m l\,\ddot{x}\,\dot{\theta}\cos\theta
+\dot{E} = -m l \ddot{x} \dot{\theta}\cos\theta
 $$
 
 While $E < 0$, accelerating the cart with the sign opposite to $\dot{\theta}\cos\theta$ therefore adds energy.

@@ -7,7 +7,7 @@
 The controller sees only the pendulum angle, and pushes the cart toward the side the pendulum is falling to:
 
 $$
-F = k_p\,\theta + k_i \int \theta\,dt + k_d\,\dot{\theta}
+F = k_p \theta + k_i \int \theta dt + k_d \dot{\theta}
 $$
 
 - **Does not need a model**, only tuning.
@@ -21,7 +21,7 @@ An outer loop on the cart velocity asks the PID for a small tilt against the mot
 
 $$
 \theta_{target} = -k_v \dot{x}, \qquad
-F = k_p(\theta - \theta_{target}) + k_i \int (\theta - \theta_{target})\,dt + k_d\,\dot{\theta}
+F = k_p(\theta - \theta_{target}) + k_i \int (\theta - \theta_{target}) dt + k_d \dot{\theta}
 $$
 
 - **Stops the cart wherever it is**, without returning it to where it was.
@@ -35,7 +35,7 @@ This adds the cart position to the outer loop, which asks for a small tilt towar
 
 $$
 \theta_{target} = -\left(k_x (x - x_{target}) + k_v \dot{x}\right), \qquad
-F = k_p(\theta - \theta_{target}) + k_i \int (\theta - \theta_{target})\,dt + k_d\,\dot{\theta}
+F = k_p(\theta - \theta_{target}) + k_i \int (\theta - \theta_{target}) dt + k_d \dot{\theta}
 $$
 
 - **Returns the cart** to the desired position, instead of only stopping it.

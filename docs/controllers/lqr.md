@@ -11,7 +11,7 @@ $$
 The gain $K$ minimizes a cost that weighs the state error against the control effort, for the [model](../model.md) linearized about upright:
 
 $$
-\int \left( (s - s_{target})^T Q\,(s - s_{target}) + R\,F^2 \right) dt
+\int \left( (s - s_{target})^T Q (s - s_{target}) + R F^2 \right) dt
 $$
 
 - **Controls the angle and the cart together**, with a single gain vector.

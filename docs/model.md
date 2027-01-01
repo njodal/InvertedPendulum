@@ -37,7 +37,7 @@ $$
 $$
 
 $$
-(I + m l^2)\ddot{\theta} + m l \ddot{x} = m g l\,\theta
+(I + m l^2)\ddot{\theta} + m l \ddot{x} = m g l \theta
 $$
 
 The state vector is $[x,\ \dot{x},\ \theta,\ \dot{\theta}]^T$.
