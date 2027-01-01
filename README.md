@@ -72,11 +72,11 @@ All the policies receive the same two pushes, first on the cart and then on the 
 
 | [PID + velocity](docs/controllers/pid.md#pid--velocity) | [PID + position](docs/controllers/pid.md#pid--position) |
 | --- | --- |
-| <img src="images/problem-1-balance.gif" width="400" alt="PID + velocity: the pendulum stays upright and the cart slows down away from the start"> | <img src="images/problem-1-pid-position.gif" width="400" alt="PID + position: the pendulum stays upright and the cart returns"> |
+| <img src="images/problem-1-balance.gif" width="260" alt="PID + velocity: the pendulum stays upright and the cart slows down away from the start"> | <img src="images/problem-1-pid-position.gif" width="260" alt="PID + position: the pendulum stays upright and the cart returns"> |
 
 | [LQR](docs/controllers/lqr.md) | [PCT](docs/controllers/pct.md) |
 | --- | --- |
-| <img src="images/problem-1-lqr.gif" width="400" alt="LQR: the pendulum stays upright and the cart returns"> | <img src="images/problem-1-pct.gif" width="400" alt="PCT: the pendulum stays upright and the cart returns"> |
+| <img src="images/problem-1-lqr.gif" width="260" alt="LQR: the pendulum stays upright and the cart returns"> | <img src="images/problem-1-pct.gif" width="260" alt="PCT: the pendulum stays upright and the cart returns"> |
 
 PID + velocity stops the cart wherever it is. The other three bring it back near the start. See the [full comparison](docs/problems/1-balance.md#controller-comparison).
 
@@ -86,11 +86,11 @@ The cart must move 1.2 m to the left. The animations run at half speed:
 
 | [PID + position](docs/controllers/pid.md#pid--position) | [LQR](docs/controllers/lqr.md) |
 | --- | --- |
-| <img src="images/problem-2-pid-position.gif" width="400" alt="PID + position: the cart first moves right, then left to the target"> | <img src="images/problem-2-move.gif" width="400" alt="LQR: the cart first moves right, then left to the target, faster than the others"> |
+| <img src="images/problem-2-pid-position.gif" width="260" alt="PID + position: the cart first moves right, then left to the target"> | <img src="images/problem-2-move.gif" width="260" alt="LQR: the cart first moves right, then left to the target, faster than the others"> |
 
-| [PCT](docs/controllers/pct.md) | |
-| --- | --- |
-| <img src="images/problem-2-pct.gif" width="400" alt="PCT: the cart first moves right, then left to the target, slower than the others"> | |
+| [PCT](docs/controllers/pct.md) |
+| --- |
+| <img src="images/problem-2-pct.gif" width="260" alt="PCT: the cart first moves right, then left to the target, slower than the others"> |
 
 LQR arrives first, but tilts the pendulum the most. [PID + velocity](docs/controllers/pid.md#pid--velocity) is not shown because it cannot move the cart to a target. Near the target, the random force keeps moving the cart slightly. See the [full comparison](docs/problems/2-move.md#controller-comparison).
 
@@ -100,11 +100,11 @@ PID and LQR balance the pendulum after an [energy swing-up](docs/controllers/ene
 
 | [PID + velocity](docs/controllers/pid.md#pid--velocity) | [PID + position](docs/controllers/pid.md#pid--position) |
 | --- | --- |
-| <img src="images/problem-3-pid-velocity.gif" width="400" alt="Energy swing-up, then PID + velocity balances the pendulum"> | <img src="images/problem-3-pid-position.gif" width="400" alt="Energy swing-up, then PID + position balances the pendulum"> |
+| <img src="images/problem-3-pid-velocity.gif" width="260" alt="Energy swing-up, then PID + velocity balances the pendulum"> | <img src="images/problem-3-pid-position.gif" width="260" alt="Energy swing-up, then PID + position balances the pendulum"> |
 
 | [LQR](docs/controllers/lqr.md) | [PCT](docs/controllers/pct.md#swing-up) |
 | --- | --- |
-| <img src="images/problem-3-swing-up.gif" width="400" alt="Energy swing-up, then LQR balances the pendulum"> | <img src="images/problem-3-pct.gif" width="400" alt="PCT swings the pendulum up and balances it"> |
+| <img src="images/problem-3-swing-up.gif" width="260" alt="Energy swing-up, then LQR balances the pendulum"> | <img src="images/problem-3-pct.gif" width="260" alt="PCT swings the pendulum up and balances it"> |
 
 All of them keep the pendulum up. See the [full comparison](docs/problems/3-swing-up.md#controller-comparison).
 
