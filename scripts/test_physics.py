@@ -11,6 +11,7 @@ from scipy.integrate import solve_ivp
 from scipy.linalg import expm, solve_discrete_are
 
 import cart_pendulum as cp
+import compare_tuning as ct
 from cart_pendulum import I, M, b, g, l, m
 
 
@@ -162,6 +163,37 @@ class SimulationTest(unittest.TestCase):
             errors[name] = np.sqrt(np.mean((estimates - true) ** 2, axis=0))
         print(f"\nRMS errors [m, m/s, rad, rad/s]: {errors}")
         np.testing.assert_array_less(5 * errors["kalman"][[1, 3]], errors["difference"][[1, 3]])
+
+
+class TuningTest(unittest.TestCase):
+    def test_batch_simulator_matches_the_single_one(self):
+        make = {
+            "PID": cp.pid_angle, "PID + velocity": cp.pid_velocity,
+            "PID + position": cp.pid_position, "LQR": lambda: cp.go_to(0, 0, 0),
+            "PCT": cp.pct_hierarchy,
+        }
+        noise = np.radians(0.1), 0.001
+        for problem, strong in (("I", False), ("II", False), ("I", True)):
+            cases = ct.make_cases(problem, 1, seed=0, strong=strong)
+            push = [(ct.T_PUSH, cases["length"][0],
+                     "cart" if cases["on_cart"][0] else "pendulum", cases["push"][0])]
+            for name in ct.CONTROLLERS:
+                for estimator, make_estimator in ct.ESTIMATORS.items():
+                    with self.subTest(problem, strong=strong, name=name, estimator=estimator):
+                        control = cp.with_sensors(
+                            make[name](), make_estimator(*noise), *noise,
+                            np.random.default_rng(1))
+                        states = cp.simulate([cases["start"][0], 0, 0, 0], control,
+                                             ct.DURATION, push, cases["wind"][:, 0])
+                        # Two equal candidates: neither may affect the other.
+                        _, up, tilt = ct.simulate(
+                            name, [ct.CONTROLLERS[name][1]] * 2, cases, problem,
+                            ct.SCALES["balanced"][problem], estimator, noise, seed=1)
+                        stayed_up = bool(np.all(abs(states[:, 2]) < np.pi / 2))
+                        np.testing.assert_array_equal(up[:, 0], stayed_up)
+                        if stayed_up:
+                            np.testing.assert_allclose(
+                                tilt[:, 0], np.degrees(abs(states[:, 2]).max()), rtol=1e-6)
 
 
 class DisturbanceTest(unittest.TestCase):

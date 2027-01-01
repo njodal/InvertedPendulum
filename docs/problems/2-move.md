@@ -23,7 +23,7 @@ Three controllers move the cart 1.2 m to the left, starting at rest and without 
 - **LQR is the fastest**, but tilts the pendulum the most and reaches the force limit.
 - **PID + position takes twice as long as LQR**, with a much smaller tilt.
 - **PCT is the slowest**, but does not overshoot.
-- **The tuning is not equivalent:** the gains of PID + position and PCT were tuned to reject pushes, not for this problem. The table does not show that one method is better in general.
+- **The tuning is not equivalent:** the gains of PID + position and PCT were tuned to reject pushes, not for this problem. The table does not show that one method is better in general. See the [comparison with equal tuning](../tuning.md).
 
 The other two PID variants cannot solve this problem:
 

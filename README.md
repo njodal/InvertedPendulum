@@ -66,6 +66,10 @@ How each control policy does on each problem:
 
 > **Note:** a [PID on the angle alone](docs/controllers/pid.md#pid-on-the-angle) is not enough, because it does not stop the cart once the pendulum is stable. That is why the table only includes the PID variants that also control the cart.
 
+The gains were not tuned in the same way for every policy. With [equal tuning](docs/tuning.md) and a Kalman filter for the sensor noise, all the policies in the table perform almost the same on Problems I and II, except that PID + velocity cannot solve Problem II.
+
+**PCT stands out because it does not need the Kalman filter:** it works well with velocities estimated directly from noisy sensors, so it needs no model of the system to clean the signal. Without the filter, it is the best on both problems.
+
 ### Details on Problem I
 
 All the policies receive the same two pushes, first on the cart and then on the pendulum, and the same random force:
@@ -79,6 +83,8 @@ All the policies receive the same two pushes, first on the cart and then on the 
 | <img src="images/problem-1-lqr.gif" width="260" alt="LQR: the pendulum stays upright and the cart returns"> | <img src="images/problem-1-pct.gif" width="260" alt="PCT: the pendulum stays upright and the cart returns"> |
 
 PID + velocity stops the cart wherever it is. The other three bring it back near the start. See the [full comparison](docs/problems/1-balance.md#controller-comparison).
+
+**Conclusion:** PCT seems the best choice. It withstands the strongest pushes and does not need a Kalman filter: without one, the other three score [26% to 32% worse](docs/tuning.md#results) with equal tuning. With the filter, the four are practically tied, and PID + velocity is enough if the cart only has to stop.
 
 ### Details on Problem II
 
@@ -94,6 +100,8 @@ The cart must move 1.2 m to the left. The animations run at half speed:
 
 LQR arrives first, but tilts the pendulum the most. [PID + velocity](docs/controllers/pid.md#pid--velocity) is not shown because it cannot move the cart to a target. Near the target, the random force keeps moving the cart slightly. See the [full comparison](docs/problems/2-move.md#controller-comparison).
 
+**Conclusion:** LQR is the fastest with the current gains, but with [equal tuning](docs/tuning.md#results) the three perform almost the same. Again, PCT does not need a Kalman filter: without one, it is slightly better than PID + position (4%) and LQR (8%).
+
 ### Details on Problem III
 
 PID and LQR balance the pendulum after an [energy swing-up](docs/controllers/energy-swing-up.md), so their animations start the same way. PCT also does the swing-up:
@@ -107,6 +115,8 @@ PID and LQR balance the pendulum after an [energy swing-up](docs/controllers/ene
 | <img src="images/problem-3-swing-up.gif" width="260" alt="Energy swing-up, then LQR balances the pendulum"> | <img src="images/problem-3-pct.gif" width="260" alt="PCT swings the pendulum up and balances it"> |
 
 All of them keep the pendulum up. See the [full comparison](docs/problems/3-swing-up.md#controller-comparison).
+
+**Conclusion:** the energy swing-up followed by LQR or PID + position seems the best choice: it arrives sooner, catches the pendulum more gently, and uses less than half the peak force. PCT is slower, but solves the whole problem with the same hierarchy.
 
 ## Running the code
 
@@ -122,6 +132,7 @@ python3 -m pip install numpy scipy matplotlib pillow
 | [`compare_noise.py`](scripts/compare_noise.py) | Compares how they tolerate sensor noise |
 | [`compare_swing_up.py`](scripts/compare_swing_up.py) | Compares the ways to swing the pendulum up and balance it |
 | [`compare_pct_leak.py`](scripts/compare_pct_leak.py) | Shows what the leaky integrator of PCT is for |
+| [`compare_tuning.py`](scripts/compare_tuning.py) | Compares the controllers after tuning all of them in the same way |
 | [`test_physics.py`](scripts/test_physics.py) | Checks the simulator |
 
 Run them from the project folder, for example `python3 scripts/make_gifs.py`.

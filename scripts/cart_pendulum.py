@@ -223,7 +223,7 @@ def difference_estimator():
 
     def estimate(z, F):
         nonlocal previous
-        rate = np.zeros(2) if previous is None else (z - previous) / CONTROL_DT
+        rate = np.zeros_like(z) if previous is None else (z - previous) / CONTROL_DT
         previous = z
         return np.array([z[0], rate[0], z[1], rate[1]])
 
@@ -263,9 +263,9 @@ def kalman_estimator(angle_noise, position_noise, cart_push=5.0, pendulum_push=0
     def estimate(z, F):
         nonlocal estimated
         if estimated is None:
-            estimated = np.array([z[0], 0.0, z[1], 0.0])
+            estimated = np.array([z[0], 0 * z[0], z[1], 0 * z[1]])
         else:
-            predicted = Ad @ estimated + Bd[:, 0] * F
+            predicted = Ad @ estimated + np.multiply.outer(Bd[:, 0], F)
             estimated = predicted + K @ (z - C @ predicted)
         return estimated
 
