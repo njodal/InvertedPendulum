@@ -87,7 +87,7 @@ def pid_position(kp=90.0, ki=1.0, kd=13.0, kx=0.17, kv=0.19, target=0.0):
 
 
 def pct_hierarchy(k1=0.55, k2=2.4, k3=32.0, k4=21.0, ki=1.0, leak=19.0,
-                  max_lean=np.radians(30), target=0.0):
+                  max_lean=np.radians(18), target=0.0):
     """Four-level perceptual controller of Johnson et al. (2020), Eq. 5.
 
     Each level controls one perception by setting the reference of the level
@@ -99,7 +99,9 @@ def pct_hierarchy(k1=0.55, k2=2.4, k3=32.0, k4=21.0, ki=1.0, leak=19.0,
     - Level 3 perceives bob - cart, and its output moves the cart toward the
       bob. With the signs printed in Eq. 5, the cart moves away and it falls.
     - The paper does not give the leak or the saturation limit. Here the leak is
-      tuned, and the limit is the offset between bob and cart at max_lean.
+      tuned, and the limit is the offset between bob and cart at max_lean. With
+      a large max_lean (26 deg or more), the cart brakes so hard after a strong
+      push that the pendulum overshoots, and F_MAX is not enough to recover it.
     """
     # Bob of the equivalent point-mass pendulum, which the paper assumes.
     length = J / (m * l)

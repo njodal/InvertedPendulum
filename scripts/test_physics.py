@@ -214,6 +214,13 @@ class ControllerTest(unittest.TestCase):
                 self.assertLess(abs(states[:, 0]).max(), 0.25)
                 np.testing.assert_array_less(abs(states[-1]), 0.005)
 
+    def test_pct_survives_every_push_up_to_a_strong_one(self):
+        for force in np.arange(1.0, 6.1, 0.5):  # it may fall only in part of the range
+            with self.subTest(force=force):
+                push = (0.5, 0.1, "pendulum", force)
+                states = cp.simulate([0, 0, 0, 0], cp.pct_hierarchy(), 4.0, [push])
+                self.assertLess(abs(states[:, 2]).max(), np.pi / 2)
+
     def test_pct_moves_the_bob_to_its_reference(self):
         states = cp.simulate([0, 0, 0, 0], cp.pct_hierarchy(target=0.5), 15.0)
         self.assertLess(states[:, 0].min(), -0.005)  # first, away from the target

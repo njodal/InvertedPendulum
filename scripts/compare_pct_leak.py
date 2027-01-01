@@ -72,11 +72,12 @@ def trial(args):
 def print_leaks():
     for leak in (0.0, 1.0, 5.0, 10.0, LEAK):
         for where, (duration, force) in PUSHES.items():
-            _, tilt, _ = run(pct_hierarchy(leak=leak), 10.0,
+            x, tilt, _ = run(pct_hierarchy(leak=leak), 20.0,
                              pushes=[(T_PUSH, duration, where, force)])
             fallen = np.nonzero(~(tilt < 90))[0]
             result = (f"falls {fallen[0] * DT - T_PUSH:.1f} s after the push" if len(fallen)
-                      else f"max tilt {tilt.max():.1f} deg")
+                      else f"max tilt {tilt.max():.1f} deg, in the last 5 s "
+                      f"{tilt[-round(5 / DT):].max():.1f} deg, cart farthest {abs(x).max():.2f} m")
             print(f"leak {leak:4g}, push on the {where:8}: {result}")
 
 

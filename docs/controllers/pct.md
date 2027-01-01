@@ -25,7 +25,7 @@ It differs from the paper in three ways:
 
 - **Gains:** the ones in its Table 2 do not balance this [model](../model.md), so they were retuned. The paper uses a 0.1 kg cart and a 0.5 kg bob.
 - **Sign of level 3:** with the signs as printed in Eq. 5, the cart moves away from the bob and the pendulum falls, also with the parameters and gains of the paper. With the sign of level 2's output reversed, it balances.
-- **Leak and saturation limit:** the paper does not give them. The leak was tuned, and the limit is the offset at a 30° lean.
+- **Leak and saturation limit:** the paper does not give them. The leak was tuned, and the limit is the offset at an 18° lean. This limit only acts after strong pushes or long moves, when it keeps the cart from braking too hard. With 30°, the pendulum overshoots to more than 40° and the 20 N of the actuator are not enough to recover it: it falls after pushes on the pendulum of 2.7 N, instead of withstanding 6.6 N.
 
 ## Why a leaky integrator
 
@@ -35,15 +35,15 @@ $$
 \dot{z} = k_i e - \lambda z, \qquad offset_{ref} = k_2 z
 $$
 
-**Without the leak, the pendulum falls.** The physics already integrates: while the pendulum is tilted, the bob keeps gaining speed. A pure integrator on top of that always corrects too late. When the bob reaches the desired velocity, the error is zero, but the accumulated value keeps asking for tilt, so the bob overshoots, first to one side and then to the other. With $\lambda = 19$, the integrator forgets in about 0.05 s, so its output follows the current error.
+**Without the leak, the pendulum never settles.** The physics already integrates: while the pendulum is tilted, the bob keeps gaining speed. A pure integrator on top of that always corrects too late. When the bob reaches the desired velocity, the error is zero, but the accumulated value keeps asking for tilt, so the bob overshoots, first to one side and then to the other. With $\lambda = 19$, the integrator forgets in about 0.05 s, so its output follows the current error.
 
-This is the response to the two pushes of [Problem I](../problems/1-balance.md#controller-comparison), changing only the leak:
+This is the response to the two pushes of [Problem I](../problems/1-balance.md#controller-comparison), changing only the leak. Only the limit on the lean keeps the pendulum up with the two smallest leaks:
 
 | Leak | Push on the pendulum | Push on the cart |
 | --- | --- | --- |
-| 0 (pure integrator) | Falls after 3.6 s | Falls after 2.5 s |
-| 1 | Falls after 1.7 s | Falls after 2.5 s |
-| 5 | Settles, tilts up to 23.5° | Settles, tilts up to 2.9° |
+| 0 (pure integrator) | Keeps swinging, up to 25° | Keeps swinging, up to 25° |
+| 1 | Keeps swinging, up to 23° | Keeps swinging, up to 23° |
+| 5 | Settles, tilts up to 21.2° | Settles, tilts up to 2.9° |
 | 10 | Settles, tilts up to 15.3° | Settles, tilts up to 2.8° |
 | **19 (used here)** | Settles, tilts up to 8.8° | Settles, tilts up to 2.9° |
 
@@ -53,8 +53,8 @@ This is the response to the two pushes of [Problem I](../problems/1-balance.md#c
 | --- | --- | --- |
 | Move the cart 1.2 m: time to stay within 2 cm | 3.8 s | 3.6 s |
 | Move the cart 1.2 m: maximum tilt | 13.9° | 16.3° |
-| Largest push withstood by the pendulum | 2.6 N | 2.6 N |
-| Largest push withstood by the cart | 23.3 N | 22.7 N |
+| Largest push withstood by the pendulum | 6.6 N | 6.9 N |
+| Largest push withstood by the cart | 28.6 N | 28.6 N |
 | [Random force](../model.md#random-force): RMS tilt | 1.2° | 1.1° |
 | [Swing-up](#swing-up): runs that stay up | 100 of 100 | 100 of 100 |
 | Sensor noise, with a Kalman filter: RMS force | 2.0 N | 3.4 N |
@@ -96,7 +96,7 @@ While energy is missing, the cart accelerates against the horizontal motion of t
 
 As in the [energy swing-up](energy-swing-up.md), a short kick starts the motion, and the balancing hierarchy takes over when the pendulum is within 0.35 rad of upright and slower than 3 rad/s.
 
-Gains: $k_E = 7$, $k_c = 3$, $k_4 = 21$, $E_{ref} = 0.05$ (`pct_swing_up`). They are sensitive: with $k_E = 10$, $k_c = 2$ and $E_{ref} = 0$, 4 of 40 runs with the [random force](../model.md#random-force) failed.
+Gains: $k_E = 7$, $k_c = 3$, $k_4 = 21$, $E_{ref} = 0.05$ (`pct_swing_up`). They are sensitive: with $k_E = 10$, $k_c = 2$ and $E_{ref} = 0$, 2 of 40 runs with the [random force](../model.md#random-force) failed.
 
 ## Alternative hierarchy
 

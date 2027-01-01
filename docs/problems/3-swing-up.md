@@ -31,7 +31,7 @@ With the [random force](../model.md#random-force), over 100 runs of 12 s, all of
 | Energy | LQR | 2.9 s | 4.0 s | 5.7° | 0.48 m | 8.5 N |
 | Energy | PID + velocity | 2.7 s | 3.9 s | 5.7° | 1.16 m | 8.6 N |
 | Energy | PID + position | 2.8 s | 3.9 s | 6.7° | 0.48 m | 8.6 N |
-| Energy | PCT | 2.6 s | 3.8 s | 17.4° | 0.48 m | 20 N |
+| Energy | PCT | 2.6 s | 3.8 s | 17.1° | 0.48 m | 20 N |
 | PCT | PCT | 3.1 s | 6.9 s | 15.3° | 0.43 m | 20 N |
 
 - **PID and LQR balance equally well** after the energy swing-up, except that PID + velocity lets the cart wander, as in [Problem I](1-balance.md#random-force).
