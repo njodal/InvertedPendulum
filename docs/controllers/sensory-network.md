@@ -88,7 +88,7 @@ Networks that have stopped learning, with the method of the [comparison with equ
 - **Without the filter, it is not competitive:** it scores nine times worse than PCT in Problem I. It has no memory to smooth the noise.
 - **Strong pushes:** with the filter, the median network withstands 58 of 60, and the worst one none. PCT and LQR withstand 60.
 - **Part of the gap is asymmetry:** each side learns separately. With the same median gains on both sides, the score in Problem I would drop from 14.0 to 9.2.
-- **Problem III is not covered:** like LQR, it only works near upright.
+- **Problem III:** like LQR, it only works near upright. After an [energy swing-up](energy-swing-up.md), the saved network catches the pendulum in 100 of 100 runs. See the [comparison](../problems/3-swing-up.md#controller-comparison).
 
 ![Animation: the cart and then the pendulum are pushed; the network keeps the pendulum upright while the cart moves around the start](../../images/problem-1-network.gif)
 
@@ -108,3 +108,4 @@ The network is in [`scripts/sensory_network.py`](../../scripts/sensory_network.p
 
 - [Problem I: Keep the pendulum upright](../problems/1-balance.md)
 - [Problem II: Move the cart to a given position](../problems/2-move.md)
+- [Problem III: Swing the pendulum up](../problems/3-swing-up.md), after the energy swing-up

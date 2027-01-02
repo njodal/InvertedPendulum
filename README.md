@@ -61,21 +61,33 @@ The pendulum starts hanging straight down, and the cart must move to bring it up
 
 How each control policy does on each problem:
 
-| Problem | [PID + velocity](docs/controllers/pid.md#pid--velocity) | [PID + position](docs/controllers/pid.md#pid--position) | [LQR](docs/controllers/lqr.md) | [PCT](docs/controllers/pct.md) |
-| --- | --- | --- | --- | --- |
-| [I: Balance](docs/problems/1-balance.md) | Stays up, cart stops but [wanders over time](docs/problems/1-balance.md#random-force) | Stays up, cart returns | Stays up, cart returns | Stays up, cart returns |
-| [II: Move](docs/problems/2-move.md) | Cannot: stops the cart, but not at a target | Reaches the target | Reaches the target, fastest | Reaches the target, with the least overshoot |
-| [III: Swing-up](docs/problems/3-swing-up.md) | Works after an [energy swing-up](docs/controllers/energy-swing-up.md), but the cart wanders | Works after an [energy swing-up](docs/controllers/energy-swing-up.md) | Works after an [energy swing-up](docs/controllers/energy-swing-up.md) | Works, with an added [energy level](docs/controllers/pct.md#swing-up) |
+| Policy | [I: Balance](docs/problems/1-balance.md) | [II: Move](docs/problems/2-move.md) | [III: Swing-up](docs/problems/3-swing-up.md) |
+| --- | --- | --- | --- |
+| [PID + velocity](docs/controllers/pid.md#pid--velocity) | Stays up, cart stops but [wanders over time](docs/problems/1-balance.md#random-force) | Cannot: stops the cart, but not at a target | Works after an [energy swing-up](docs/controllers/energy-swing-up.md), but the cart wanders |
+| [PID + position](docs/controllers/pid.md#pid--position) | Stays up, cart returns | Reaches the target | Works after an [energy swing-up](docs/controllers/energy-swing-up.md) |
+| [LQR](docs/controllers/lqr.md) | Stays up, cart returns | Reaches the target, fastest | Works after an [energy swing-up](docs/controllers/energy-swing-up.md) |
+| [PCT](docs/controllers/pct.md) | Stays up, cart returns | Reaches the target, with the least overshoot | Works, with an added [energy level](docs/controllers/pct.md#swing-up) |
+| [Sensory learning network](docs/controllers/sensory-network.md) | Stays up, cart returns, but the random force moves it more | Reaches the target, but the random force moves it more | Works after an [energy swing-up](docs/controllers/energy-swing-up.md) |
+| [Liquid neural network](docs/controllers/liquid-network.md) | Stays up, but the cart wanders | Reaches the target almost as fast as LQR, but overshoots the most | Works after an [energy swing-up](docs/controllers/energy-swing-up.md), but tilts the most |
 
 > **Note:** a [PID on the angle alone](docs/controllers/pid.md#pid-on-the-angle) is not enough, because it does not stop the cart once the pendulum is stable. That is why the table only includes the PID variants that also control the cart.
 
-The gains were not tuned in the same way for every policy. With [equal tuning](docs/tuning.md) and a Kalman filter for the sensor noise, all the policies in the table perform almost the same on Problems I and II, except that PID + velocity cannot solve Problem II.
+The gains were not tuned in the same way for every policy. This is the score of each one with [equal tuning](docs/tuning.md) and noisy sensors, with and without a Kalman filter to estimate the velocities. Lower is better:
 
-The [sensory learning network](docs/controllers/sensory-network.md) is not in the table. With the Kalman filter, it learns to balance in less than a minute, but scores 2.4 times worse than PCT on Problem I and twice as badly on Problem II. It does not solve Problem III.
+| Policy | I, with filter | I, without filter | II, with filter | II, without filter |
+| --- | --- | --- | --- | --- |
+| PID + position | 5.9 | 8.7 | 9.0 | 9.6 |
+| LQR | 6.1 | 9.1 | 9.0 | 10.0 |
+| PCT | 5.9 | 6.8 | 9.0 | 9.2 |
+| Sensory learning network | 14.0 | 64.3 | 17.8 | 38.5 |
+| Liquid neural network | – | 6.8 | – | 11.1 |
 
-The [liquid neural network](docs/controllers/liquid-network.md) is not in the table either. It works on Problems I and II with only the measured position and angle. Without a Kalman filter, it matches PCT on Problem I, but is about 20% worse on Problem II. It was not tried on Problem III.
+The networks are not tuned in the same way, but trained, with more simulations. Their scores are the median of several networks.
 
-**PCT stands out because it does not need the Kalman filter:** it works well with velocities estimated directly from noisy sensors, so it needs no model of the system to clean the signal. Without the filter, it is the best in the table on both problems.
+- **With the filter, PID, LQR, and PCT perform almost the same.** So does PID + velocity on Problem I.
+- **PCT stands out because it does not need the filter:** it works well with velocities estimated directly from noisy sensors, so it needs no model of the system to clean the signal.
+- **The liquid neural network does not need it either:** it reads only the measured position and angle. It matches PCT without the filter on Problem I, but is about 20% worse on Problem II.
+- **The sensory learning network controls the worst,** but it is the only one that learns while it controls, in less than a minute with the filter.
 
 ### Details on Problem I
 
@@ -89,9 +101,13 @@ All the policies receive the same two pushes, first on the cart and then on the 
 | --- | --- |
 | <img src="images/problem-1-lqr.gif" width="260" alt="LQR: the pendulum stays upright and the cart returns"> | <img src="images/problem-1-pct.gif" width="260" alt="PCT: the pendulum stays upright and the cart returns"> |
 
-PID + velocity stops the cart wherever it is. The other three bring it back near the start. See the [full comparison](docs/problems/1-balance.md#controller-comparison).
+| [Sensory learning network](docs/controllers/sensory-network.md) | [Liquid neural network](docs/controllers/liquid-network.md) |
+| --- | --- |
+| <img src="images/problem-1-network.gif" width="260" alt="Sensory learning network: the pendulum stays upright and the cart keeps moving around the start"> | <img src="images/problem-1-liquid.gif" width="260" alt="Liquid neural network: the pendulum stays upright and the cart wanders"> |
 
-**Conclusion:** PCT seems the best choice. It withstands the strongest pushes and does not need a Kalman filter: without one, the other three score [28% to 34% worse](docs/tuning.md#results) with equal tuning. With the filter, the four are practically tied, and PID + velocity is enough if the cart only has to stop.
+PID + velocity stops the cart wherever it is. The liquid network lets it wander, within a limited distance. The others bring it back near the start, the sensory network less steadily. See the [full comparison](docs/problems/1-balance.md#controller-comparison).
+
+**Conclusion:** PCT seems the best choice. It withstands the strongest pushes and does not need a Kalman filter: without one, PID and LQR score [28% to 34% worse](docs/tuning.md#results) with equal tuning. With the filter, the four traditional policies are practically tied, and PID + velocity is enough if the cart only has to stop.
 
 ### Details on Problem II
 
@@ -101,17 +117,21 @@ The cart must move 1.2 m to the left. The animations run at half speed:
 | --- | --- |
 | <img src="images/problem-2-pid-position.gif" width="260" alt="PID + position: the cart first moves right, then left to the target"> | <img src="images/problem-2-move.gif" width="260" alt="LQR: the cart first moves right, then left to the target, faster than the others"> |
 
-| [PCT](docs/controllers/pct.md) |
+| [PCT](docs/controllers/pct.md) | [Sensory learning network](docs/controllers/sensory-network.md) |
+| --- | --- |
+| <img src="images/problem-2-pct.gif" width="260" alt="PCT: the cart first moves right, then left to the target, slower than LQR"> | <img src="images/problem-2-network.gif" width="260" alt="Sensory learning network: the cart first moves right, then left, and keeps moving around the target"> |
+
+| [Liquid neural network](docs/controllers/liquid-network.md) |
 | --- |
-| <img src="images/problem-2-pct.gif" width="260" alt="PCT: the cart first moves right, then left to the target, slower than LQR"> |
+| <img src="images/problem-2-liquid.gif" width="260" alt="Liquid neural network: the cart first moves right, then left to the target, and passes it slightly"> |
 
-LQR arrives first, but tilts the pendulum the most. [PID + velocity](docs/controllers/pid.md#pid--velocity) is not shown because it cannot move the cart to a target. Near the target, the random force keeps moving the cart slightly. See the [full comparison](docs/problems/2-move.md#controller-comparison).
+Of the traditional policies, LQR arrives first, but tilts the pendulum the most. The liquid network is almost as fast, but overshoots the target by 11 cm. The sensory network tilts the pendulum the least, but the random force moves the cart more. [PID + velocity](docs/controllers/pid.md#pid--velocity) is not shown because it cannot move the cart to a target. Near the target, the random force keeps moving the cart slightly. See the [full comparison](docs/problems/2-move.md#controller-comparison).
 
-**Conclusion:** LQR is the fastest with the current gains, but with [equal tuning](docs/tuning.md#results) the three perform almost the same. Again, PCT does not need a Kalman filter: without one, it is slightly better than PID + position (4%) and LQR (8%).
+**Conclusion:** LQR is the fastest with the current gains, but with [equal tuning](docs/tuning.md#results) PID + position, LQR, and PCT perform almost the same, and better than the networks. Again, PCT does not need a Kalman filter: without one, it is slightly better than PID + position (4%) and LQR (8%).
 
 ### Details on Problem III
 
-PID and LQR balance the pendulum after an [energy swing-up](docs/controllers/energy-swing-up.md), so their animations start the same way. PCT also does the swing-up:
+PID, LQR, and the networks balance the pendulum after an [energy swing-up](docs/controllers/energy-swing-up.md), so their animations start the same way. PCT also does the swing-up:
 
 | [PID + velocity](docs/controllers/pid.md#pid--velocity) | [PID + position](docs/controllers/pid.md#pid--position) |
 | --- | --- |
@@ -121,7 +141,11 @@ PID and LQR balance the pendulum after an [energy swing-up](docs/controllers/ene
 | --- | --- |
 | <img src="images/problem-3-swing-up.gif" width="260" alt="Energy swing-up, then LQR balances the pendulum"> | <img src="images/problem-3-pct.gif" width="260" alt="PCT swings the pendulum up and balances it"> |
 
-All of them keep the pendulum up. See the [full comparison](docs/problems/3-swing-up.md#controller-comparison).
+| [Sensory learning network](docs/controllers/sensory-network.md) | [Liquid neural network](docs/controllers/liquid-network.md) |
+| --- | --- |
+| <img src="images/problem-3-network.gif" width="260" alt="Energy swing-up, then the sensory learning network balances the pendulum"> | <img src="images/problem-3-liquid.gif" width="260" alt="Energy swing-up, then the liquid neural network balances the pendulum"> |
+
+All of them keep the pendulum up. The liquid network catches it the least gently. See the [full comparison](docs/problems/3-swing-up.md#controller-comparison).
 
 **Conclusion:** the energy swing-up followed by LQR or PID + position seems the best choice: it arrives sooner, catches the pendulum more gently, and needs a lower peak force, especially with LQR. PCT is slower, but solves the whole problem with the same hierarchy.
 

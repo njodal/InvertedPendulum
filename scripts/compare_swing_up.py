@@ -17,6 +17,8 @@ from cart_pendulum import (
     DT, F_MAX, pct_hierarchy, pct_swing_up, pid_position, pid_velocity,
     random_force, simulate, swing_up,
 )
+from liquid_network import liquid_network
+from sensory_network import trained_network
 
 COMBINATIONS = {
     "Energy, LQR": swing_up,
@@ -24,6 +26,8 @@ COMBINATIONS = {
     "Energy, PID + position": lambda: swing_up(pid_position()),
     "Energy, PCT": lambda: swing_up(pct_hierarchy()),
     "PCT, PCT": pct_swing_up,
+    "Energy, sensory network": lambda: swing_up(trained_network()),
+    "Energy, liquid network": lambda: swing_up(liquid_network(problem="II")),
 }
 SEEDS = range(200, 300)  # the PCT gains were tuned with other seeds
 DURATION = 12.0  # [s]

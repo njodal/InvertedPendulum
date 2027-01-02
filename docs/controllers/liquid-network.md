@@ -76,7 +76,7 @@ The strong pushes are for the networks trained for Problem I. The noise goes up 
 - **It withstands strong pushes almost as well as PCT:** the median network falls in 2 of 60, and the worst one in 26.
 - **One minute instead of 5 s:** 6 of the 8 networks for Problem I stay up in the 100 tests. Another one falls in 16, and the last one in all of them, in spite of its normal score (7.1). With fixed time constants, 6 of the 8 always stay up too. All the networks for Problem II do.
 - **A target that changes after balancing for 1 s:** the 8 networks for Problem II stay up in the 300 cases, like the other policies.
-- **Problem III was not tried.** The network was only trained near upright.
+- **Problem III:** it was only trained near upright, so it cannot swing the pendulum up. After an [energy swing-up](energy-swing-up.md), the network saved for Problem II catches it in 100 of 100 runs, but less gently than the other policies. See the [comparison](../problems/3-swing-up.md#controller-comparison).
 
 ### Where the cart stops
 
@@ -100,3 +100,4 @@ The network is in [`scripts/liquid_network.py`](../../scripts/liquid_network.py)
 
 - [Problem I: Keep the pendulum upright](../problems/1-balance.md)
 - [Problem II: Move the cart to a given position](../problems/2-move.md)
+- [Problem III: Swing the pendulum up](../problems/3-swing-up.md), after the energy swing-up
