@@ -26,6 +26,8 @@ It is like carrying a broom upright on the hand: it leans forward to start, and 
 
 Braking takes longer than speeding up, so the pendulum leans to the right for longer: 0.9 s, against 0.4 s to the left. With [PCT](../controllers/pct.md), which brakes more gently, the difference is larger: 2.7 s against 0.6 s.
 
+In the animation, the orange arrow shows the force on the cart: first to the right, then to the left to speed up, and to the right again to brake.
+
 At a constant velocity, the pendulum must be vertical. In reality, it would lean slightly forward because of the air resistance, which the model does not include.
 
 ## Controller comparison

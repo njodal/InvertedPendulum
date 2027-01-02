@@ -1,6 +1,7 @@
 """Simulate the three cart-pendulum problems and render a GIF per control policy.
 
-A small random force keeps unbalancing the pendulum in all of them. Uses the
+A small random force keeps unbalancing the pendulum in all of them. An arrow from the
+center of the cart shows the force of the controller, to scale. Uses the
 simulator in cart_pendulum.py. Requires numpy, pillow, and matplotlib
 (only for its bundled font). Run: python3 scripts/make_gifs.py
 """
@@ -17,7 +18,7 @@ from matplotlib import font_manager
 from PIL import Image, ImageDraw, ImageFont
 
 from cart_pendulum import (
-    DT, go_to, l, pct_hierarchy, pct_swing_up, pid_position, pid_velocity,
+    CONTROL_DT, DT, F_MAX, go_to, l, pct_hierarchy, pct_swing_up, pid_position, pid_velocity,
     random_force, simulate, swing_up,
 )
 from liquid_network import liquid_network
@@ -33,6 +34,8 @@ W, H, SS = 640, 330, 2  # output size and supersampling factor
 PX = 200  # pixels per meter
 TRACK_Y, PIVOT_Y = 270, 205
 INK, GRAY, BLUE, RED, GREEN = "#333333", "#888888", "#2f6fa8", "#c0392b", "#2e8b57"
+ORANGE = "#e67e00"  # force of the controller
+PX_FORCE = 6  # length of its arrow [pixels per newton]
 FONT = font_manager.findfont("DejaVu Sans")
 
 
@@ -60,6 +63,17 @@ class Canvas:
         self.d.polygon([(a * SS, c * SS) for a, c in head], RED)
         self.text((x - 34 * direction, y - 18), label, RED)
 
+    def force(self, origin, newtons):
+        """Horizontal arrow from origin, with a length proportional to the force."""
+        x, y = origin
+        length, direction = PX_FORCE * abs(newtons), np.sign(newtons)
+        head = min(12, length)  # short arrows are only a head
+        tip, base = x + direction * length, x + direction * (length - head)
+        self.line((x, y), (base, y), ORANGE, 5)
+        points = [(tip, y), (base, y - 0.6 * head), (base, y + 0.6 * head)]
+        self.d.polygon([(a * SS, c * SS) for a, c in points], ORANGE)
+        self.circle(origin, 3, ORANGE)
+
     def done(self):
         return self.img.resize((W, H), Image.LANCZOS)
 
@@ -68,7 +82,7 @@ def px(x):
     return W / 2 + PX * x
 
 
-def draw(state, t, caption, marks=(), push=None):
+def draw(state, force, t, caption, marks=(), push=None):
     c = Canvas()
     x, th = px(state[0]), state[2]
     c.line((0, TRACK_Y), (W, TRACK_Y), INK, 2)
@@ -91,33 +105,39 @@ def draw(state, t, caption, marks=(), push=None):
     c.circle(tip, 4, BLUE)
     c.circle(pivot, 5, "white", INK)
     if push:
-        where, force = push
-        sign = np.sign(force)
+        where, size = push
+        sign = np.sign(size)
         if where == "cart":
-            c.push((x - 47 * sign, (PIVOT_Y + TRACK_Y - 6) / 2), sign, "push")
+            c.push((x - 47 * sign, PIVOT_Y + 13), sign, "push")  # above the other arrow
         else:
             com = pivot + l * PX * direction
             c.push((com[0] - 6 * sign, com[1]), sign, "push")
+    c.force((x, PIVOT_Y + 32), force)
     c.text((16, 20), caption, anchor="lm", size=15)
+    c.force((20, 46), 10)
+    c.text((30 + 10 * PX_FORCE, 46), "force on the cart (10 N)", GRAY, anchor="lm")
     c.text((W - 16, 20), f"t = {t:.1f} s", GRAY, anchor="rm")
     return c.done()
 
 
-def render(name, states, caption, marks=(), pushes=(), speed=1.0):
+def render(name, states, forces, caption, marks=(), pushes=(), speed=1.0):
     """caption: function of (time, state). Arrows linger so pushes are visible."""
     frames = []
-    for k in range(0, len(states), round(speed / FPS / DT)):
+    step = round(speed / FPS / DT)
+    for k in range(0, len(states), step):
         t = k * DT
         push = next((p[2:] for p in pushes if p[0] <= t < p[0] + 0.5), None)
-        frames.append(draw(states[k], t, caption(t, states[k]), marks, push))
+        frames.append(draw(states[k], forces[k:k + step].mean(), t, caption(t, states[k]), marks, push))
     # One shared palette avoids color flicker between frames.
     sample = Image.new("RGB", (W, 3 * H))
     for i, f in enumerate((frames[0], frames[len(frames) // 4], frames[-1])):
         sample.paste(f, (0, i * H))
     if pushes:
         sample.paste(frames[round((pushes[0][0] + 0.2) * FPS)], (0, H))
-    if pushes:  # reserve palette space for the small red arrows
-        ImageDraw.Draw(sample).rectangle([0, 2 * H + 40, W, 2 * H + 80], RED)
+    # Reserve palette space for the small arrows and the thin line of the target.
+    used = [ORANGE] + [RED] * bool(pushes) + [GREEN] * bool(marks)
+    for i, color in enumerate(used):
+        ImageDraw.Draw(sample).rectangle([0, 2 * H + 40 * (i + 1), W, 2 * H + 40 * (i + 2)], color)
     palette = sample.quantize(64)
     frames = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     path = OUT / name
@@ -169,9 +189,21 @@ def reach(control, position):
     return lambda t, s: control(t, s - [position(t), 0, 0, 0])
 
 
+def record(s0, control, duration, *args, **options):
+    """simulate, but it also returns the force of the controller at each step [N]."""
+    forces = []
+
+    def recorded(t, s):
+        forces.append(np.clip(control(t, s), -F_MAX, F_MAX))
+        return forces[-1]
+
+    states = simulate(s0, recorded, duration, *args, **options)
+    return states, np.repeat(forces, round(CONTROL_DT / DT))[:len(states)]
+
+
 def balance(name):
     control = reach(BALANCE[name](), lambda t: START_I)
-    states = simulate([START_I, 0, 0, 0], control, 9.0, PUSHES_I, random_force(9.0, SEED))
+    states, forces = record([START_I, 0, 0, 0], control, 9.0, PUSHES_I, random_force(9.0, SEED))
     x, tilt = states[:, 0], np.degrees(abs(states[:, 2]))
     print(f"{name}: max tilt {tilt.max():.1f} deg, cart {x.min():.2f} to {x.max():.2f} m, "
           f"ends at {x[-1]:.2f} m")
@@ -182,12 +214,12 @@ def balance(name):
             return "The cart is pushed"
         return "The pendulum is pushed" if 3.5 <= t < 4.5 else "Balancing"
 
-    render(name, states, caption, pushes=PUSHES_I)
+    render(name, states, forces, caption, pushes=PUSHES_I)
 
 
 def move(name):
     control = reach(MOVE[name](), lambda t: TARGET_II if t >= MOVE_AT else START_II)
-    states = simulate([START_II, 0, 0, 0], control, 6.0, disturbance=random_force(6.0, SEED))
+    states, forces = record([START_II, 0, 0, 0], control, 6.0, disturbance=random_force(6.0, SEED))
     t, x = np.arange(len(states)) * DT, states[:, 0]
     left = t[(t > MOVE_AT + 0.1) & (x < START_II)][0]  # passes the start again
     arrived = t[x < TARGET_II + 0.03][0]
@@ -206,18 +238,18 @@ def move(name):
         return "Balancing at the target (half speed)"
 
     marks = [(START_II, "start", GRAY), (TARGET_II, "target", GREEN)]
-    render(name, states, caption, marks, speed=0.5)
+    render(name, states, forces, caption, marks, speed=0.5)
 
 
 def swing(name):
-    states = simulate([0, 0, np.pi, 0], SWING_UP[name](), 9.0,
+    states, forces = record([0, 0, np.pi, 0], SWING_UP[name](), 9.0,
                       disturbance=random_force(9.0, SEED))
     x, tilt = states[:, 0], abs((states[:, 2] + np.pi) % (2 * np.pi) - np.pi)
     first = np.nonzero(tilt < 0.1)[0][0]
     print(f"{name}: upright after {first * DT:.2f} s, cart {x.min():.2f} to {x.max():.2f} m, "
           f"max tilt from then on {np.degrees(tilt[first:].max()):.1f} deg")
     assert tilt[first:].max() < 0.5 and abs(x).max() < 1.3
-    render(name, states, lambda t, s: "Swinging up" if t < first * DT else "Balancing")
+    render(name, states, forces, lambda t, s: "Swinging up" if t < first * DT else "Balancing")
 
 
 def make(job):

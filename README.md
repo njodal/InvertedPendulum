@@ -37,7 +37,7 @@ A pendulum is attached to a cart that moves along a horizontal track. The only i
 
 ## Problems
 
-In all the animations, a small [random force](docs/model.md#random-force) keeps unbalancing the pendulum, as would happen in reality.
+In all the animations, a small [random force](docs/model.md#random-force) keeps unbalancing the pendulum, as would happen in reality. The orange arrow is the force that the controller applies to the cart: it points in its direction, and its length is proportional to its size. The red arrows are pushes from outside.
 
 ### [Problem I: Keep the pendulum upright](docs/problems/1-balance.md)
 
