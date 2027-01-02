@@ -62,4 +62,4 @@ All the animations, the [random force comparison](problems/1-balance.md#random-f
 
 ## Tests
 
-[`scripts/test_physics.py`](../scripts/test_physics.py) checks the simulator: the nonlinear model must satisfy the energy and momentum balances, and the integrator must conserve energy and agree with SciPy. It also checks the controller sampling, the sensor model, the random force, the Kalman filter, that the position loop and the PCT controller return the cart, that the swing-ups end balanced, and the learning rule of the sensory network. It requires `numpy` and `scipy`.
+[`scripts/test_physics.py`](../scripts/test_physics.py) checks the simulator: the nonlinear model must satisfy the energy and momentum balances, and the integrator must conserve energy and agree with SciPy. It also checks the controller sampling, the sensor model, the random force, the Kalman filter, that the position loop and the PCT controller return the cart, that the swing-ups end balanced, the learning rule of the sensory network, and the neurons of the liquid network. It requires `numpy` and `scipy`.

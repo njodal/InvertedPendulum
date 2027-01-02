@@ -13,6 +13,7 @@ from scipy.linalg import expm, solve_discrete_are
 import cart_pendulum as cp
 import compare_tuning as ct
 from cart_pendulum import I, M, b, g, l, m
+from liquid_network import SIZES, liquid_network
 from sensory_network import SensoryNetwork, sensor_activity, trained_network
 
 
@@ -332,6 +333,60 @@ class SensoryNetworkTest(unittest.TestCase):
                 states = cp.simulate([0, 0, 0, 0], trained_network(), 15.0, [push])
                 self.assertLess(abs(states[:, 2]).max(), np.radians(20))
                 np.testing.assert_array_less(abs(states[-1]), 0.02)
+
+
+class LiquidNetworkTest(unittest.TestCase):
+    def one_neuron(self, tau, rate, goal, angle):
+        """Parameters of a network in which only the first neuron does something."""
+        p = {k: np.zeros(n) for k, n in SIZES.items()}
+        p["log_rate"][:] = -50.0
+        p["log_tau"][0], p["log_rate"][0] = np.log(tau), np.log(rate)
+        p["goal"][0], p["angle"][0], p["output"][0] = goal, angle, 1.0
+        return np.concatenate(list(p.values()))
+
+    def respond(self, parameters, angle, duration, **options):
+        """State of the first neuron over time, with a constant angle."""
+        control = liquid_network(*parameters, **options)
+        steps = round(duration / cp.CONTROL_DT)
+        return np.array([control(0.0, np.array([0, 0, angle, 0])) for _ in range(steps)]) / cp.F_MAX
+
+    def test_input_changes_the_time_constant_only_if_liquid(self):
+        tau, rate, goal = 2.0, 3.0, 0.5
+        for liquid in (True, False):
+            for angle in (0.0, 0.1):  # the second one is at 1 for the sensor
+                with self.subTest(liquid=liquid, angle=angle):
+                    f = rate / (1 + np.exp(-2.0 * angle / 0.1))
+                    speed = 1 / tau + f if liquid else 1 / tau
+                    h = self.respond(self.one_neuron(tau, rate, goal, 2.0), angle, 40.0,
+                                     liquid=liquid)
+                    self.assertAlmostEqual(h[-1], f * goal / speed, places=6)
+                    # After one time constant it has covered 1 - 1/e of the way.
+                    reached = np.argmax(h > (1 - np.exp(-1)) * h[-1]) * cp.CONTROL_DT
+                    self.assertAlmostEqual(reached, 1 / speed, delta=0.02)
+
+    def test_many_networks_at_once_match_one_by_one(self):
+        rng = np.random.default_rng(0)
+        many = rng.normal(size=(sum(SIZES.values()), 3))
+        together = liquid_network(*many)
+        alone = [liquid_network(*many[:, i]) for i in range(3)]
+        for s in rng.normal(scale=0.1, size=(20, 4, 3)):
+            np.testing.assert_allclose(
+                together(0.0, s), [c(0.0, s[:, i]) for i, c in enumerate(alone)])
+
+    def test_ignores_the_velocities(self):
+        a, b_ = liquid_network(), liquid_network()
+        for s in np.random.default_rng(0).normal(scale=0.1, size=(20, 4)):
+            self.assertEqual(a(0.0, s), b_(0.0, s * [1, 0, 1, 0]))
+
+    def test_saved_networks_work(self):
+        for push in ((0.5, 0.15, "cart", 10.0), (0.5, 0.1, "pendulum", 1.0)):
+            with self.subTest(push=push[2]):
+                states = cp.simulate([0, 0, 0, 0], liquid_network(), 15.0, [push])
+                self.assertLess(abs(states[:, 2]).max(), np.radians(20))
+                self.assertLess(abs(states[-500:, 1]).max(), 0.05)  # the cart stops
+        states = cp.simulate([0, 0, 0, 0], liquid_network(problem="II", target=1.0), 10.0)
+        self.assertLess(abs(states[:, 2]).max(), np.radians(30))
+        self.assertLess(abs(states[-500:, 0] - 1.0).max(), 0.1)
 
 
 if __name__ == "__main__":

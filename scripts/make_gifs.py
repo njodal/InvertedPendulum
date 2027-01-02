@@ -20,6 +20,7 @@ from cart_pendulum import (
     DT, go_to, l, pct_hierarchy, pct_swing_up, pid_position, pid_velocity,
     random_force, simulate, swing_up,
 )
+from liquid_network import liquid_network
 from sensory_network import trained_network
 
 FPS = 25
@@ -144,11 +145,13 @@ BALANCE = {
     "problem-1-lqr.gif": lqr,
     "problem-1-pct.gif": pct_hierarchy,
     "problem-1-network.gif": trained_network,
+    "problem-1-liquid.gif": liquid_network,
 }
 MOVE = {
     "problem-2-move.gif": lqr,
     "problem-2-pid-position.gif": pid_position,
     "problem-2-pct.gif": pct_hierarchy,
+    "problem-2-liquid.gif": lambda: liquid_network(problem="II"),
 }
 SWING_UP = {
     "problem-3-swing-up.gif": swing_up,
