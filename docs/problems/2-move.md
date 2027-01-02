@@ -10,6 +10,24 @@ This case is interesting because, to move left for example, the cart must first 
 
 The animation runs at half speed and includes a small [random force](../model.md#random-force), so the cart keeps moving slightly around the target. In control theory, this initial motion in the opposite direction is called *non-minimum phase* behavior.
 
+## Why the pendulum leans backward
+
+During most of the move to the left, the pendulum leans to the right. It may look as if it should fall, but **the lean depends on the acceleration of the cart, not on its direction of motion**. To hold a pendulum that leans to the right, the cart must push its base to the right. If the cart is moving left, that means braking.
+
+It is like carrying a broom upright on the hand: it leans forward to start, and backward to stop. This is the move with [LQR](../controllers/lqr.md), without the random force. The target changes at 0.5 s:
+
+| Time | Cart velocity | Cart acceleration | Tilt | What the cart does |
+| --- | --- | --- | --- | --- |
+| 0.50 s | 0.2 m/s to the right | To the right | 0° | Moves right, to tilt the pendulum to the left |
+| 0.80 s | 1.1 m/s to the left | To the left | 23° to the left | Speeds up |
+| 1.10 s | 2.1 m/s to the left | Almost none | 2° to the right | Moves at full speed, with the pendulum almost vertical |
+| 1.40 s | 1.1 m/s to the left | To the right | 13° to the right | Brakes |
+| 2.60 s | Almost stopped | None | 0° | Has arrived |
+
+Braking takes longer than speeding up, so the pendulum leans to the right for longer: 0.9 s, against 0.4 s to the left. With [PCT](../controllers/pct.md), which brakes more gently, the difference is larger: 2.7 s against 0.6 s.
+
+At a constant velocity, the pendulum must be vertical. In reality, it would lean slightly forward because of the air resistance, which the model does not include.
+
 ## Controller comparison
 
 Three controllers move the cart 1.2 m to the left, starting at rest and without the random force:
