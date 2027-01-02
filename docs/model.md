@@ -25,7 +25,7 @@ The pendulum on a cart, as used by every problem and controller in this project.
 Neglecting friction at the pivot, the equations of motion are:
 
 $$
-(M + m)\ddot{x} + b\dot{x} + \mu N \operatorname{sgn}(\dot{x}) + m l \ddot{\theta}\cos\theta - m l \dot{\theta}^2 \sin\theta = F
+(M + m)\ddot{x} + b\dot{x} + \mu N \mathrm{sgn}(\dot{x}) + m l \ddot{\theta}\cos\theta - m l \dot{\theta}^2 \sin\theta = F
 $$
 
 $$

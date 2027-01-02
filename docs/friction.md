@@ -6,7 +6,7 @@ Besides viscous friction, which vanishes as the cart slows down, the [model](mod
 
 ## Model
 
-Dry friction is $\mu N \operatorname{sgn}(\dot{x})$, where $\mu$ is the friction coefficient and $N$ the force of the cart on the track. That force is not constant, because it changes as the pendulum moves:
+Dry friction is $\mu N \mathrm{sgn}(\dot{x})$, where $\mu$ is the friction coefficient and $N$ the force of the cart on the track. That force is not constant, because it changes as the pendulum moves:
 
 $$
 N = (M + m) g - m l (\ddot{\theta}\sin\theta + \dot{\theta}^2\cos\theta)
