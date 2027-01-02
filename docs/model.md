@@ -18,19 +18,23 @@ The pendulum on a cart, as used by every problem and controller in this project.
 | $l$ | Distance from pivot to pendulum center of mass | m |
 | $I$ | Pendulum moment of inertia about its center of mass | kg·m² |
 | $b$ | Cart viscous friction coefficient | N·s/m |
+| $\mu$ | Dry friction coefficient between cart and track | – |
+| $N$ | Force of the cart on the track | N |
 | $g$ | Gravitational acceleration | m/s² |
 
 Neglecting friction at the pivot, the equations of motion are:
 
 $$
-(M + m)\ddot{x} + b\dot{x} + m l \ddot{\theta}\cos\theta - m l \dot{\theta}^2 \sin\theta = F
+(M + m)\ddot{x} + b\dot{x} + \mu N \operatorname{sgn}(\dot{x}) + m l \ddot{\theta}\cos\theta - m l \dot{\theta}^2 \sin\theta = F
 $$
 
 $$
 (I + m l^2)\ddot{\theta} + m l \ddot{x}\cos\theta = m g l \sin\theta
 $$
 
-Near the upright equilibrium ($\theta \approx 0$, $\dot{\theta} \approx 0$), they linearize to:
+The force $N$ on the track changes as the pendulum moves, following the correction by [Florian (2007)](https://coneural.org/florian/papers/05_cart_pole.pdf). See [Dry friction](friction.md).
+
+Near the upright equilibrium ($\theta \approx 0$, $\dot{\theta} \approx 0$), and without the dry friction, which cannot be linearized, they become:
 
 $$
 (M + m)\ddot{x} + b\dot{x} + m l \ddot{\theta} = F
@@ -46,9 +50,9 @@ The state vector is $[x,\ \dot{x},\ \theta,\ \dot{\theta}]^T$.
 
 These values are illustrative, not measurements of a real system. The pendulum is a uniform rod of length $2l$.
 
-| $M$ | $m$ | $l$ | $I$ | $b$ | $g$ | Force limit |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 kg | 0.2 kg | 0.3 m | 0.006 kg·m² | 0.1 N·s/m | 9.81 m/s² | ±20 N |
+| $M$ | $m$ | $l$ | $I$ | $b$ | $\mu$ | $g$ | Force limit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 kg | 0.2 kg | 0.3 m | 0.006 kg·m² | 0.1 N·s/m | 0.01 | 9.81 m/s² | ±20 N |
 
 ## Simulator
 
@@ -62,4 +66,4 @@ All the animations, the [random force comparison](problems/1-balance.md#random-f
 
 ## Tests
 
-[`scripts/test_physics.py`](../scripts/test_physics.py) checks the simulator: the nonlinear model must satisfy the energy and momentum balances, and the integrator must conserve energy and agree with SciPy. It also checks the controller sampling, the sensor model, the random force, the Kalman filter, that the position loop and the PCT controller return the cart, that the swing-ups end balanced, and the learning rule of the sensory network. It requires `numpy` and `scipy`.
+[`scripts/test_physics.py`](../scripts/test_physics.py) checks the simulator: the nonlinear model must satisfy the energy and momentum balances, and the integrator must conserve energy and agree with SciPy. It also checks the controller sampling, the sensor model, the random force, the Kalman filter, that the position loop and the PCT controller return the cart, that the swing-ups end balanced, the learning rule of the sensory network, and the [dry friction and force rejection](friction.md). It requires `numpy` and `scipy`.

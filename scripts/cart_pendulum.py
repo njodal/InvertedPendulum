@@ -12,6 +12,8 @@ import numpy as np
 M, m, l, b, g = 1.0, 0.2, 0.3, 0.1, 9.81
 I = m * (2 * l) ** 2 / 12  # uniform rod of length 2l
 J = I + m * l**2
+mu = 0.01  # dry (Coulomb) friction coefficient between cart and track
+V_DRY = 0.003  # cart speed over which dry friction changes sign smoothly [m/s]
 
 DT = 0.002  # simulation step [s]
 CONTROL_DT = 0.01  # controller sampling period [s], a multiple of DT
@@ -19,12 +21,19 @@ F_MAX = 20.0  # actuator limit [N]
 
 
 def dynamics(s, F, push_cart=0.0, push_pend=0.0):
-    """Nonlinear model. push_pend is a horizontal force at the center of mass."""
+    """Nonlinear model. push_pend is a horizontal force at the center of mass.
+
+    Dry friction is mu times the normal force on the track, which changes as the
+    pendulum moves: N = (M + m) g - m l (alpha sin(theta) + w^2 cos(theta)), assumed
+    positive. The term with alpha goes to the mass matrix.
+    """
     _, v, th, w = s
     c, sn = np.cos(th), np.sin(th)
-    mass = [[M + m, m * l * c], [m * l * c, J]]
+    dry = mu * np.tanh(v / V_DRY)
+    mass = [[M + m, m * l * c - dry * m * l * sn], [m * l * c, J]]
     rhs = [
-        F + push_cart + push_pend - b * v + m * l * w**2 * sn,
+        F + push_cart + push_pend - b * v + m * l * w**2 * sn
+        - dry * ((M + m) * g - m * l * w**2 * c),
         m * g * l * sn + push_pend * l * c,
     ]
     a, alpha = np.linalg.solve(mass, rhs)
@@ -230,29 +239,41 @@ def difference_estimator():
     return estimate
 
 
-def kalman_estimator(angle_noise, position_noise, cart_push=5.0, pendulum_push=0.5):
+def kalman_estimator(
+    angle_noise, position_noise, cart_push=5.0, pendulum_push=0.5, force_drift=None
+):
     """Steady-state Kalman filter for the model linearized about upright.
 
     The noises are the sensors' standard deviations [rad, m]. The pushes are the
     standard deviations [N] of the unknown forces that the filter expects: larger
     values trust the measurements more and the model less.
+
+    With force_drift [N/sqrt(s)], the filter also estimates a persistent unknown force
+    on the cart, such as friction, and returns it as a fifth element. The drift is how
+    fast that force is expected to change.
     """
     A, B = linear_model()
+    if force_drift is not None:
+        A = np.block([[A, B[:, :1]], [np.zeros((1, 5))]])
+        B = np.vstack([B, np.zeros((1, 2))])
+    n = len(A)
     # Discretize with the forces held constant: exponential of [[A, B], [0, 0]].
-    step = np.zeros((6, 6))
-    step[:4] = np.hstack([A, B]) * CONTROL_DT
-    term = total = np.eye(6)
+    step = np.zeros((n + 2, n + 2))
+    step[:n] = np.hstack([A, B]) * CONTROL_DT
+    term = total = np.eye(n + 2)
     for k in range(1, 15):
         term = term @ step / k
         total = total + term
-    Ad, Bd = total[:4, :4], total[:4, 4:]
-    C = np.eye(4)[[0, 2]]
+    Ad, Bd = total[:n, :n], total[:n, n:]
+    C = np.eye(n)[[0, 2]]
     Q = Bd @ np.diag([cart_push**2, pendulum_push**2]) @ Bd.T
+    if force_drift is not None:
+        Q[4, 4] += force_drift**2 * CONTROL_DT
     R = np.diag([position_noise**2, angle_noise**2])
-    P = np.eye(4)
+    P = np.eye(n)
     for _ in range(5000):  # iterate the Riccati equation to its steady state
         K = P @ C.T @ np.linalg.inv(C @ P @ C.T + R)
-        P_next = Ad @ (np.eye(4) - K @ C) @ P @ Ad.T + Q
+        P_next = Ad @ (np.eye(n) - K @ C) @ P @ Ad.T + Q
         P_next = (P_next + P_next.T) / 2
         converged = np.allclose(P_next, P, rtol=1e-10, atol=1e-16)
         P = P_next
@@ -263,13 +284,26 @@ def kalman_estimator(angle_noise, position_noise, cart_push=5.0, pendulum_push=0
     def estimate(z, F):
         nonlocal estimated
         if estimated is None:
-            estimated = np.array([z[0], 0 * z[0], z[1], 0 * z[1]])
+            estimated = np.zeros((n, *np.shape(z)[1:]))
+            estimated[[0, 2]] = z
         else:
             predicted = Ad @ estimated + np.multiply.outer(Bd[:, 0], F)
             estimated = predicted + K @ (z - C @ predicted)
         return estimated
 
     return estimate
+
+
+def force_estimator(angle_noise, position_noise):
+    """Kalman filter that also estimates the unknown force on the cart."""
+    return kalman_estimator(
+        angle_noise, position_noise, cart_push=0.5, pendulum_push=0.5, force_drift=10.0
+    )
+
+
+def with_force_rejection(control):
+    """Cancel the unknown force that force_estimator finds, whatever its cause."""
+    return lambda t, s: control(t, s[:4]) - s[4]
 
 
 def with_sensors(control, estimate, angle_noise, position_noise, rng):

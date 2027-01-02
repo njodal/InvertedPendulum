@@ -16,8 +16,8 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 
 from cart_pendulum import (
-    CONTROL_DT, DT, F_MAX, J, M, b, difference_estimator, g, kalman_estimator, l,
-    lqr_gain, m, pct_hierarchy, pid_angle, pid_position, random_force,
+    CONTROL_DT, DT, F_MAX, J, M, V_DRY, b, difference_estimator, g, kalman_estimator, l,
+    lqr_gain, m, mu, pct_hierarchy, pid_angle, pid_position, random_force,
 )
 
 TRAINING_CASES, TEST_CASES, STRONG_CASES = 32, 300, 60
@@ -63,11 +63,15 @@ def dynamics(s, F, push_cart, push_pend):
     """The model of cart_pendulum.py, for many simulations at once."""
     _, v, th, w = s
     c, sn = np.cos(th), np.sin(th)
-    cart = F + push_cart + push_pend - b * v + m * l * w**2 * sn
+    dry = mu * np.tanh(v / V_DRY)
+    cart = (F + push_cart + push_pend - b * v + m * l * w**2 * sn
+            - dry * ((M + m) * g - m * l * w**2 * c))
     pend = m * g * l * sn + push_pend * l * c
     a = m * l * c
-    det = (M + m) * J - a**2
-    return np.array([v, (J * cart - a * pend) / det, w, ((M + m) * pend - a * cart) / det])
+    a_dry = a - dry * m * l * sn  # the normal force depends on the angular acceleration
+    det = (M + m) * J - a * a_dry
+    return np.array([
+        v, (J * cart - a_dry * pend) / det, w, ((M + m) * pend - a * cart) / det])
 
 
 def make_cases(problem, count, seed, strong=False):

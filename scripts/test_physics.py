@@ -40,6 +40,13 @@ def rate(quantity, s, s_dot, h=1e-6):
     return (quantity(s + h * s_dot) - quantity(s - h * s_dot)) / (2 * h)
 
 
+def without_dry_friction(test):
+    """Turn off dry friction during a test. DryFrictionTest covers it."""
+    patch = mock.patch.object(cp, "mu", 0.0)
+    patch.start()
+    test.addCleanup(patch.stop)
+
+
 class ModelTest(unittest.TestCase):
     """Together, both balances determine the two equations of motion (w != 0)."""
 
@@ -47,6 +54,7 @@ class ModelTest(unittest.TestCase):
         rng = np.random.default_rng(0)
         states = rng.uniform([-1, -3, -np.pi, -10], [1, 3, np.pi, 10], (200, 4))
         self.cases = list(zip(states, rng.uniform(-20, 20, (200, 3))))
+        without_dry_friction(self)
 
     def test_power_balance(self):
         for s, (F, cart, pend) in self.cases:
@@ -61,11 +69,27 @@ class ModelTest(unittest.TestCase):
             self.assertAlmostEqual(rate(momentum, s, s_dot), force, delta=1e-5)
 
 
+    def test_balances_with_dry_friction(self):
+        def vertical_velocity(s):
+            return com_velocity(s)[1]
+
+        with mock.patch.object(cp, "mu", 0.3):
+            for s, (F, cart, pend) in self.cases:
+                s_dot = cp.dynamics(s, F, cart, pend)
+                # The track supports the weight plus the vertical acceleration.
+                normal = (M + m) * g + m * rate(vertical_velocity, s, s_dot)
+                friction = -b * s[1] - 0.3 * normal * np.tanh(s[1] / cp.V_DRY)
+                force = F + cart + pend + friction
+                power = (F + cart + friction) * s[1] + pend * com_velocity(s)[0]
+                self.assertAlmostEqual(rate(momentum, s, s_dot), force, delta=1e-4)
+                self.assertAlmostEqual(rate(energy, s, s_dot), power, delta=1e-4)
+
+
 class SimulationTest(unittest.TestCase):
     START = [0.0, 0.0, 0.5, 0.0]  # released off balance: swings through full arcs
 
     def test_energy_is_conserved_without_friction_or_force(self):
-        with mock.patch.object(cp, "b", 0.0):
+        with mock.patch.object(cp, "b", 0.0), mock.patch.object(cp, "mu", 0.0):
             states = cp.simulate(self.START, lambda t, s: 0.0, 10.0)
         e = np.array([energy(s) for s in states])
         drift = abs(e - e[0]).max() / (m * g * l)
@@ -84,7 +108,8 @@ class SimulationTest(unittest.TestCase):
                 self.assertTrue(ref.success)
                 error = abs(states - ref.y.T).max()
                 print(f"\nmax difference from SciPy in 10 s, F = {F} N: {error:.1e}")
-                self.assertLess(error, 1e-6)
+                # Dry friction changes quickly when the cart reverses.
+                self.assertLess(error, 1e-5)
 
     def test_force_is_held_between_controller_samples(self):
         calls, forces = [], []
@@ -215,6 +240,9 @@ class DisturbanceTest(unittest.TestCase):
 
 
 class ControllerTest(unittest.TestCase):
+    def setUp(self):
+        without_dry_friction(self)  # with it, the cart never stops completely
+
     def test_position_loop_returns_the_cart_after_a_push(self):
         for push in ((0.5, 0.15, "cart", 10.0), (0.5, 0.1, "pendulum", 1.0)):
             with self.subTest(push=push[2]):
@@ -282,6 +310,57 @@ class ControllerTest(unittest.TestCase):
     def test_pct_without_the_energy_level_does_not_swing_up(self):
         states = cp.simulate([0, 0, np.pi, 0], cp.pct_hierarchy(), 10.0)
         self.assertLess(np.cos(states[:, 2]).max(), 0)  # never above the pivot
+
+
+class DryFrictionTest(unittest.TestCase):
+    NOISE = np.radians(0.02), 0.0002
+
+    def test_default_friction_only_leaves_a_small_swing(self):
+        self.assertGreater(cp.mu, 0)
+        push = [(0.5, 0.1, "pendulum", 1.0)]
+        for name, start, control, pushes in (
+            ("LQR", 0, cp.go_to(0, 0, 0), push),
+            ("PID + position", 0, cp.pid_position(), push),
+            ("PCT", 0, cp.pct_hierarchy(), push),
+            ("energy + PID", np.pi, cp.swing_up(cp.pid_position()), ()),
+            ("PCT swing-up", np.pi, cp.pct_swing_up(), ()),
+        ):
+            with self.subTest(control=name):
+                states = cp.simulate([0, 0, start, 0], control, 14.0, pushes)
+                x, _, th, _ = states[round(9.0 / cp.DT):].T
+                tilt = (th + np.pi) % (2 * np.pi) - np.pi
+                self.assertLess(abs(x).max(), 0.02)
+                self.assertLess(abs(tilt).max(), np.radians(0.5))
+
+    def test_force_rejection_stops_the_cart_despite_dry_friction(self):
+        for make in (lambda: cp.go_to(0, 0, 0), cp.pid_position):
+            swing = []
+            for control, estimate in (
+                (make(), cp.kalman_estimator(*self.NOISE)),
+                (cp.with_force_rejection(make()), cp.force_estimator(*self.NOISE)),
+            ):
+                sensed = cp.with_sensors(
+                    control, estimate, *self.NOISE, np.random.default_rng(0))
+                with mock.patch.object(cp, "mu", 0.1):
+                    states = cp.simulate([0.1, 0, 0, 0], sensed, 12.0)
+                swing.append(abs(states[len(states) // 2:, 0]).max())
+            self.assertGreater(swing[0], 0.03)  # friction alone keeps it moving
+            self.assertLess(swing[1], 0.01)
+
+    def test_estimates_an_unknown_constant_force(self):
+        estimates = []
+        control = cp.with_force_rejection(cp.pid_position())
+
+        def recorded(t, s):
+            estimates.append(s[4])
+            return control(t, s)
+
+        sensed = cp.with_sensors(
+            recorded, cp.force_estimator(*self.NOISE), *self.NOISE,
+            np.random.default_rng(0))
+        states = cp.simulate([0, 0, 0, 0], sensed, 8.0, [(1.0, 7.0, "cart", 2.0)])
+        self.assertAlmostEqual(np.mean(estimates[-200:]), 2.0, delta=0.1)
+        self.assertLess(abs(states[-1, 0]), 0.01)
 
 
 class SensoryNetworkTest(unittest.TestCase):
