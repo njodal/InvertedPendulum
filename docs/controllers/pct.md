@@ -25,7 +25,7 @@ It differs from the paper in three ways:
 
 - **Gains:** the ones in its Table 2 do not balance this [model](../model.md), so they were retuned. The paper uses a 0.1 kg cart and a 0.5 kg bob.
 - **Sign of level 3:** with the signs as printed in Eq. 5, the cart moves away from the bob and the pendulum falls, also with the parameters and gains of the paper. With the sign of level 2's output reversed, it balances.
-- **Leak and saturation limit:** the paper does not give them. The leak was tuned, and the limit is the offset at an 18° lean. This limit only acts after strong pushes or long moves, when it keeps the cart from braking too hard. With 30°, the pendulum overshoots to more than 40° and the 20 N of the actuator are not enough to recover it: it falls after pushes on the pendulum of 2.7 N, instead of withstanding 6.6 N.
+- **Leak and saturation limit:** the paper does not give them. The leak was tuned, and the limit is the offset at an 18° lean. This limit only acts after strong pushes or long moves, when it keeps the cart from braking too hard. With 30°, the pendulum overshoots to more than 40° and the 20 N of the actuator are not enough to recover it: it falls after pushes on the pendulum of 2.7 N, instead of withstanding 6.5 N.
 
 ## Why a leaky integrator
 
@@ -41,23 +41,23 @@ This is the response to the two pushes of [Problem I](../problems/1-balance.md#c
 
 | Leak | Push on the pendulum | Push on the cart |
 | --- | --- | --- |
-| 0 (pure integrator) | Keeps swinging, up to 25° | Keeps swinging, up to 25° |
-| 1 | Keeps swinging, up to 23° | Keeps swinging, up to 23° |
-| 5 | Settles, tilts up to 21.2° | Settles, tilts up to 2.9° |
+| 0 (pure integrator) | Keeps swinging, up to 26° | Keeps swinging, up to 25° |
+| 1 | Keeps swinging, up to 24° | Keeps swinging, up to 23° |
+| 5 | Settles, tilts up to 21.1° | Settles, tilts up to 2.9° |
 | 10 | Settles, tilts up to 15.3° | Settles, tilts up to 2.8° |
-| **19 (used here)** | Settles, tilts up to 8.8° | Settles, tilts up to 2.9° |
+| **19 (used here)** | Settles, tilts up to 8.7° | Settles, tilts up to 2.8° |
 
 **The short memory filters the noise of the sensors.** Without noise, a level that only multiplies the error by the same overall gain, $k_i k_2 / \lambda = 0.126$, works as well. With noise, it needs much more force, because each measurement error goes straight to the actuator:
 
 | Test | Leaky integrator | Proportional |
 | --- | --- | --- |
-| Move the cart 1.2 m: time to stay within 2 cm | 3.8 s | 3.6 s |
-| Move the cart 1.2 m: maximum tilt | 13.9° | 16.3° |
-| Largest push withstood by the pendulum | 6.6 N | 6.9 N |
-| Largest push withstood by the cart | 28.6 N | 28.6 N |
+| Move the cart 1.2 m: time to stay within 2 cm | 3.7 s | 3.5 s |
+| Move the cart 1.2 m: maximum tilt | 13.9° | 16.2° |
+| Largest push withstood by the pendulum | 6.5 N | 6.8 N |
+| Largest push withstood by the cart | 28.7 N | 28.7 N |
 | [Random force](../model.md#random-force): RMS tilt | 1.2° | 1.1° |
 | [Swing-up](#swing-up): runs that stay up | 100 of 100 | 100 of 100 |
-| Sensor noise, with a Kalman filter: RMS force | 2.0 N | 3.4 N |
+| Sensor noise, with a Kalman filter: RMS force | 1.9 N | 3.3 N |
 | Sensor noise, without the filter: RMS force | 5.8 N | 15.9 N |
 | Sensor noise, without the filter: RMS tilt | 0.3° | 1.3° |
 

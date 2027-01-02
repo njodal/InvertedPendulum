@@ -4,7 +4,7 @@
 
 A small neural network that **learns while it controls**. It is not given a model, a score or examples: each neuron changes its own connections to reduce the activity of the sensors that reach it. It is a reconstruction of the simpler network of [Mårtensson et al. (2025)](https://arxiv.org/abs/2503.15130), from the founders of IntuiCell, who also use it to balance a pendulum on a cart.
 
-**It learns to balance in less than a minute, after about 14 falls, but controls worse than the other policies.** With a Kalman filter, its score in [Problem I](../problems/1-balance.md) is 2.5 times that of [PCT](pct.md) (lower is better). It must also stop learning once it balances, or it usually falls again.
+**It learns to balance in less than a minute, after about 16 falls, but controls worse than the other policies.** With a Kalman filter, its score in [Problem I](../problems/1-balance.md) is 2.4 times that of [PCT](pct.md) (lower is better). It must also stop learning once it balances, or it usually falls again.
 
 ![Diagram: eight sensors connect through synapses that learn to two motor neurons, right and left, and the difference between them is the force on the cart](../../images/sensory-network.svg)
 
@@ -49,10 +49,10 @@ The first four are the scales of the sensors. The force is for a difference of 1
 
 | Estimator | Network | Learned | Time (median) | Falls (median) |
 | --- | --- | --- | --- | --- |
-| Kalman filter | With the rules | 104 of 104 | 35 s | 14 |
-| | At random | 90 of 104 | 140 s | 116 |
-| Differences | With the rules | 80 of 104 | 162 s | 70 |
-| | At random | 92 of 104 | 150 s | 116 |
+| Kalman filter | With the rules | 104 of 104 | 43 s | 16 |
+| | At random | 94 of 104 | 162 s | 122 |
+| Differences | With the rules | 85 of 104 | 151 s | 61 |
+| | At random | 94 of 104 | 132 s | 99 |
 
 - **With the Kalman filter, the rules help:** the network learns with eight times fewer falls than at random, and then controls much better.
 - **With differences, they help less:** fewer networks learn than at random, probably because the noise also activates the velocity sensors. Those that learn do control better.
@@ -65,9 +65,9 @@ This is how many networks with the Kalman filter fell again in the rest of the 1
 
 | After learning | Networks that fell again |
 | --- | --- |
-| Keep learning | 91 of 104 |
-| Keep changing the weights, without reconnecting | 75 of 104 |
-| Stop learning | 4 of 104 |
+| Keep learning | 86 of 104 |
+| Keep changing the weights, without reconnecting | 76 of 104 |
+| Stop learning | 5 of 104 |
 
 The rules do not recognize a good solution: they keep changing it until it stops working. The paper does describe solutions that are lost and found again, but says that a stable one is reached in the end. That did not happen here, perhaps because of the choices above, the random force or the sensor noise.
 
@@ -77,25 +77,26 @@ Networks that have stopped learning, with the method of the [comparison with equ
 
 | Policy | Problem I, Kalman filter | Problem I, differences | Problem II, Kalman filter | Problem II, differences |
 | --- | --- | --- | --- | --- |
-| **Network** | 15.1 | 61.6 | 19.2 | 38.6 |
-| Random connections | 92.4 | 97.4 | 79.9 | 68.1 |
-| [PID + position](pid.md#pid--position) | 5.9 | 8.6 | 9.0 | 9.5 |
-| [LQR](lqr.md) | 6.1 | 9.0 | 9.0 | 9.9 |
+| **Network** | 14.0 | 64.3 | 17.8 | 38.5 |
+| Random connections | 102.1 | 99.5 | 126.8 | 98.2 |
+| [PID + position](pid.md#pid--position) | 5.9 | 8.7 | 9.0 | 9.6 |
+| [LQR](lqr.md) | 6.1 | 9.1 | 9.0 | 10.0 |
 | [PCT](pct.md) | 5.9 | 6.8 | 9.0 | 9.2 |
 
-- **Problem I, solved with the Kalman filter, but not always well:** 97 of the 104 networks stay up in all 300 cases. The scores go from 9.0 to 37.0 between the best and the worst 10%.
-- **Problem II, without learning it:** moving the set point of the position is enough to move the cart. 93 of the 104 networks never fall. Their score is about twice that of the others.
+- **Problem I, solved with the Kalman filter, but not always well:** 95 of the 104 networks stay up in all 300 cases. The scores go from 8.7 to 34.1 between the best and the worst 10%.
+- **Problem II, without learning it:** moving the set point of the position is enough to move the cart. 92 of the 104 networks never fall. Their score is about twice that of the others.
 - **Without the filter, it is not competitive:** it scores nine times worse than PCT in Problem I. It has no memory to smooth the noise.
-- **Strong pushes:** with the filter, the median network withstands 58 of 60, and the worst one 14. PCT and LQR withstand 60.
-- **Part of the gap is asymmetry:** each side learns separately. With the same median gains on both sides, the score in Problem I would drop from 15.1 to 8.0.
+- **Strong pushes:** with the filter, the median network withstands 58 of 60, and the worst one none. PCT and LQR withstand 60.
+- **Part of the gap is asymmetry:** each side learns separately. With the same median gains on both sides, the score in Problem I would drop from 14.0 to 9.2.
 - **Problem III is not covered:** like LQR, it only works near upright.
 
 ![Animation: the cart and then the pendulum are pushed; the network keeps the pendulum upright while the cart moves around the start](../../images/problem-1-network.gif)
 
-The animation shows the saved network, which is the first one trained and not the best: it scores 23.5 in Problem I. Under the random force, the cart moves up to 0.35 m away from the start.
+The animation shows the saved network, which is the first one trained and not the best: it scores 23.6 in Problem I. It learned before [dry friction](../friction.md) was added to the model, but still works with it. The first network trained with friction does worse: after a push on the cart, it lets the cart drift away, because one of its gains has the wrong sign. Running the training script replaces the saved network with that one.
 
 ## Limitations
 
+- **The settings were searched without dry friction**, which was added to the model later. All the other results on this page include it.
 - **The search of the settings is not free.** It trained 1920 networks for each estimator, and used the score and the simulator. The rules themselves use neither, but the scales already say how large each error may be.
 - **The effort is not the same as for the other policies,** which had 2000 trials of 5 s each. Here, each trial is a whole learning process.
 - **The Kalman filter needs a model,** so only the version with differences learns without one.

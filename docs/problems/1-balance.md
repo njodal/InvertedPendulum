@@ -28,19 +28,19 @@ With PID, the cart drifts because an upright pendulum is in equilibrium at any c
 
 | Push | Controller | Maximum angle | Maximum cart displacement in 8 s | Cart position after 8 s | Maximum force | Largest push withstood |
 | --- | --- | --- | --- | --- | --- | --- |
-| Cart, 10 N for 0.15 s | PID | 13.8° | 0.28 m | −0.19 m | 13.2 N | 19.7 N |
-| | LQR | 6.8° | 0.11 m | 0.00 m | 13.7 N | 24.8 N |
-| | PID + velocity | 6.7° | 0.09 m | −0.08 m, stopped | 15.0 N | 24.8 N |
-| | PID + position | 6.9° | 0.08 m | 0.00 m | 14.9 N | 24.1 N |
-| | PCT | 2.9° | 0.02 m | 0.00 m | 15.2 N | 28.6 N |
-| Pendulum, 1 N for 0.1 s | PID | 4.7° | 3.81 m | 3.81 m, still moving | 4.6 N | 5.5 N |
-| | LQR | 9.8° | 0.23 m | 0.00 m | 9.2 N | 3.9 N |
-| | PID + velocity | 6.8° | 0.26 m | 0.26 m, stopped | 9.4 N | 4.7 N |
-| | PID + position | 8.2° | 0.21 m | 0.00 m | 9.6 N | 4.1 N |
-| | PCT | 8.8° | 0.18 m | 0.00 m | 13.6 N | 6.6 N |
+| Cart, 10 N for 0.15 s | PID | 13.4° | 0.27 m | −0.24 m, still moving | 13.0 N | 19.9 N |
+| | LQR | 6.7° | 0.11 m | 0.00 m | 13.5 N | 24.9 N |
+| | PID + velocity | 6.6° | 0.13 m | −0.13 m, almost stopped | 14.8 N | 24.9 N |
+| | PID + position | 6.8° | 0.08 m | 0.00 m | 14.7 N | 24.2 N |
+| | PCT | 2.8° | 0.02 m | 0.00 m | 15.0 N | 28.7 N |
+| Pendulum, 1 N for 0.1 s | PID | 4.8° | 3.90 m | 3.90 m, still moving | 4.7 N | 5.5 N |
+| | LQR | 9.7° | 0.23 m | 0.00 m | 9.3 N | 3.9 N |
+| | PID + velocity | 6.7° | 0.31 m | 0.31 m, almost stopped | 9.6 N | 4.7 N |
+| | PID + position | 8.2° | 0.21 m | 0.00 m | 9.8 N | 4.1 N |
+| | PCT | 8.7° | 0.18 m | 0.00 m | 13.8 N | 6.5 N |
 
-- **PID alone does not meet the goal:** after the push on the pendulum, the cart never stops. The other four stop it.
-- **PID + velocity does only what the goal asks.** Compared with PID + position, not returning the cart lets it tilt the pendulum less and withstand larger pushes, but after the push on the pendulum the cart ends up 0.26 m away.
+- **PID alone does not meet the goal:** after the push on the pendulum, the cart keeps moving away. The other four practically stop it: with [dry friction](../friction.md), LQR and the PID variants leave a small swing.
+- **PID + velocity does only what the goal asks.** Compared with PID + position, not returning the cart lets it tilt the pendulum less and withstand larger pushes, but after the push on the pendulum the cart ends up 0.31 m away.
 - **PCT moves the cart the least**, especially when the cart itself is pushed, because its lowest level controls the cart velocity directly. The cost is a higher peak force.
 - **PID + position moves the cart less than LQR**, but takes longer to bring it back.
 - **The tuning is not equivalent:** the PCT gains were tuned for these two pushes, larger ones, and sensor noise, and its tilt limit was chosen to withstand strong pushes; the PID + position gains to minimize the displacement after these two pushes; PID + velocity reuses them without the position term; the LQR gains were tuned for neither. The table does not show that one method is better in general. See the [comparison with equal tuning](../tuning.md).
@@ -52,6 +52,10 @@ The largest push is the strongest one, of the same duration, such that after it 
 
 The neural networks are compared on their own pages: the [sensory learning network](../controllers/sensory-network.md), which learns to balance by itself, and the [liquid network](../controllers/liquid-network.md), which does not need the velocities.
 
+## Dry friction
+
+All the tests on this page include a small dry friction on the track. With more, the pendulum stays up but the cart swings more and more, unless the controller estimates the unknown force and cancels it. See [Dry friction](../friction.md).
+
 ## Random force
 
 Here there are no pushes: only the random force, which keeps unbalancing the pendulum. The five controllers receive the same forces, in 40 runs of 30 s.
@@ -62,10 +66,10 @@ The figure leaves out PID, whose cart moves many meters away.
 
 | Controller | RMS angle | RMS force | RMS cart position after 10 s | RMS cart position after 30 s | Farthest cart position |
 | --- | --- | --- | --- | --- | --- |
-| PID | 0.5° | 0.44 N | 4.36 m | 20.44 m | 45.78 m |
-| LQR | 1.7° | 0.53 N | 0.06 m | 0.06 m | 0.21 m |
-| PID + velocity | 1.0° | 0.39 N | 0.39 m | 0.57 m | 1.32 m |
-| PID + position | 1.3° | 0.45 N | 0.09 m | 0.09 m | 0.30 m |
+| PID | 0.5° | 0.48 N | 4.44 m | 20.69 m | 46.12 m |
+| LQR | 1.7° | 0.54 N | 0.06 m | 0.06 m | 0.21 m |
+| PID + velocity | 1.0° | 0.40 N | 0.41 m | 0.60 m | 1.39 m |
+| PID + position | 1.3° | 0.46 N | 0.09 m | 0.09 m | 0.30 m |
 | PCT | 1.3° | 0.49 N | 0.09 m | 0.08 m | 0.29 m |
 
 - **All five keep the pendulum up** in every run.
@@ -99,13 +103,13 @@ Largest tested angle noise at which every run stays up:
 | PID + position | Difference | 0.7° | 0.5° |
 | | Kalman filter | 10° (the largest tested) | 7° |
 | PCT | Difference | 3° | 2° |
-| | Kalman filter | 7° | 5° |
+| | Kalman filter | 7° | 7° |
 
 - **With differences, LQR, PID + velocity, and PID + position fail first:** differencing amplifies the noise, and all three have larger velocity gains than PID.
 - **PID + velocity with the Kalman filter withstands the most noise:** it is the only combination that stays up at every tested level with pushes.
-- **PCT gains the least from the Kalman filter:** with differences it withstands the most noise of the five, but with the filter and pushes it only matches PID and LQR.
-- **The Kalman filter removes most of the gap between the five:** with pushes, LQR and PCT withstand the same tested noise as PID, and PID + velocity and PID + position withstand more. LQR and PID + position also hold the cart in place.
+- **PCT gains the least from the Kalman filter:** with differences it withstands the most noise of the five, but with the filter and pushes it only matches PID + position.
+- **The Kalman filter removes most of the gap between the five:** with pushes, LQR withstands the same tested noise as PID, and the other three withstand more. LQR, PID + position, and PCT also hold the cart in place.
 - **It also spares the motor:** with 0.5° of noise, the RMS force of LQR drops from 15.1 N to 1.7 N.
-- **The cost is a slower reaction to pushes:** with pushes and little noise (0.1°), the RMS angle rises slightly, from 1.5° to 1.8° for PID, from 2.1° to 2.2° for LQR, from 1.2° to 1.3° for PID + velocity, and from 1.6° to 1.7° for PID + position. For PCT it stays at 1.5°.
+- **The cost is a slower reaction to pushes:** with pushes and little noise (0.1°), the RMS angle rises slightly, from 1.5° to 1.7° for PID, from 2.1° to 2.3° for LQR, from 1.2° to 1.3° for PID + velocity, and from 1.6° to 1.7° for PID + position. For PCT it stays at 1.5°.
 
 These results are optimistic: the filter knows the exact model parameters and noise levels. It is also only valid near upright, so it does not cover the swing-up. The pushes are the two from the controller comparison, one after the other. The curves of angle and force stop where some runs fall. The results are generated by [`scripts/compare_noise.py`](../../scripts/compare_noise.py).

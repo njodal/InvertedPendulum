@@ -4,6 +4,14 @@ Modeling and control of an inverted pendulum: a rod that is unstable in its upri
 
 The aim is to compare different cases of the inverted pendulum (pendulum on a cart, pendulum on wheels, double pendulum, etc.) under different control policies (PID, LQR, PCT, etc.).
 
+The inverted pendulum is a classic control benchmark because it is:
+
+- **Unstable:** without control, any small deviation from upright grows.
+- **Nonlinear:** linear models are only valid near the equilibrium.
+- **Underactuated:** it has fewer inputs than degrees of freedom. On a cart, one force controls both the cart and the pendulum.
+
+The equations, parameters, and simulator for the pendulum on a cart are described in [Model](docs/model.md).
+
 > **Status:** early stage. All results come from simulations with [illustrative parameters](docs/model.md#parameters).
 
 ## Control policies
@@ -26,14 +34,6 @@ AI-based policies use techniques such as [reinforcement learning](https://en.wik
 A pendulum is attached to a cart that moves along a horizontal track. The only input is the horizontal force on the cart. The goal depends on the [problem](#problems): keeping the pendulum upright, moving the cart while the pendulum stays upright, or swinging the pendulum up from its hanging position.
 
 ![Inverted pendulum on a cart: force F pushes the cart, and the pendulum tilts by angle θ from the vertical](images/pendulum-on-cart.svg)
-
-The system is a classic control benchmark because it is:
-
-- **Unstable:** without control, any small deviation from upright grows.
-- **Nonlinear:** linear models are only valid near the equilibrium.
-- **Underactuated:** one input controls two degrees of freedom.
-
-The equations, parameters, and simulator are described in [Model](docs/model.md).
 
 ## Problems
 
@@ -64,16 +64,16 @@ How each control policy does on each problem:
 | Problem | [PID + velocity](docs/controllers/pid.md#pid--velocity) | [PID + position](docs/controllers/pid.md#pid--position) | [LQR](docs/controllers/lqr.md) | [PCT](docs/controllers/pct.md) |
 | --- | --- | --- | --- | --- |
 | [I: Balance](docs/problems/1-balance.md) | Stays up, cart stops but [wanders over time](docs/problems/1-balance.md#random-force) | Stays up, cart returns | Stays up, cart returns | Stays up, cart returns |
-| [II: Move](docs/problems/2-move.md) | Cannot: stops the cart, but not at a target | Reaches the target | Reaches the target, fastest | Reaches the target, slowest |
+| [II: Move](docs/problems/2-move.md) | Cannot: stops the cart, but not at a target | Reaches the target | Reaches the target, fastest | Reaches the target, with the least overshoot |
 | [III: Swing-up](docs/problems/3-swing-up.md) | Works after an [energy swing-up](docs/controllers/energy-swing-up.md), but the cart wanders | Works after an [energy swing-up](docs/controllers/energy-swing-up.md) | Works after an [energy swing-up](docs/controllers/energy-swing-up.md) | Works, with an added [energy level](docs/controllers/pct.md#swing-up) |
 
 > **Note:** a [PID on the angle alone](docs/controllers/pid.md#pid-on-the-angle) is not enough, because it does not stop the cart once the pendulum is stable. That is why the table only includes the PID variants that also control the cart.
 
 The gains were not tuned in the same way for every policy. With [equal tuning](docs/tuning.md) and a Kalman filter for the sensor noise, all the policies in the table perform almost the same on Problems I and II, except that PID + velocity cannot solve Problem II.
 
-The [sensory learning network](docs/controllers/sensory-network.md) is not in the table. With the Kalman filter, it learns to balance in less than a minute, but scores 2.5 times worse than PCT on Problem I and twice as badly on Problem II. It does not solve Problem III.
+The [sensory learning network](docs/controllers/sensory-network.md) is not in the table. With the Kalman filter, it learns to balance in less than a minute, but scores 2.4 times worse than PCT on Problem I and twice as badly on Problem II. It does not solve Problem III.
 
-The [liquid neural network](docs/controllers/liquid-network.md) is not in the table either. It works on Problems I and II with only the measured position and angle. Without a Kalman filter for the others, it usually scores slightly better than PCT on Problem I and slightly worse on Problem II. It was not tried on Problem III.
+The [liquid neural network](docs/controllers/liquid-network.md) is not in the table either. It works on Problems I and II with only the measured position and angle. Without a Kalman filter, it matches PCT on Problem I, but is about 20% worse on Problem II. It was not tried on Problem III.
 
 **PCT stands out because it does not need the Kalman filter:** it works well with velocities estimated directly from noisy sensors, so it needs no model of the system to clean the signal. Without the filter, it is the best in the table on both problems.
 
@@ -91,7 +91,7 @@ All the policies receive the same two pushes, first on the cart and then on the 
 
 PID + velocity stops the cart wherever it is. The other three bring it back near the start. See the [full comparison](docs/problems/1-balance.md#controller-comparison).
 
-**Conclusion:** PCT seems the best choice. It withstands the strongest pushes and does not need a Kalman filter: without one, the other three score [26% to 32% worse](docs/tuning.md#results) with equal tuning. With the filter, the four are practically tied, and PID + velocity is enough if the cart only has to stop.
+**Conclusion:** PCT seems the best choice. It withstands the strongest pushes and does not need a Kalman filter: without one, the other three score [28% to 34% worse](docs/tuning.md#results) with equal tuning. With the filter, the four are practically tied, and PID + velocity is enough if the cart only has to stop.
 
 ### Details on Problem II
 
@@ -103,7 +103,7 @@ The cart must move 1.2 m to the left. The animations run at half speed:
 
 | [PCT](docs/controllers/pct.md) |
 | --- |
-| <img src="images/problem-2-pct.gif" width="260" alt="PCT: the cart first moves right, then left to the target, slower than the others"> |
+| <img src="images/problem-2-pct.gif" width="260" alt="PCT: the cart first moves right, then left to the target, slower than LQR"> |
 
 LQR arrives first, but tilts the pendulum the most. [PID + velocity](docs/controllers/pid.md#pid--velocity) is not shown because it cannot move the cart to a target. Near the target, the random force keeps moving the cart slightly. See the [full comparison](docs/problems/2-move.md#controller-comparison).
 
@@ -123,7 +123,7 @@ PID and LQR balance the pendulum after an [energy swing-up](docs/controllers/ene
 
 All of them keep the pendulum up. See the [full comparison](docs/problems/3-swing-up.md#controller-comparison).
 
-**Conclusion:** the energy swing-up followed by LQR or PID + position seems the best choice: it arrives sooner, catches the pendulum more gently, and uses less than half the peak force. PCT is slower, but solves the whole problem with the same hierarchy.
+**Conclusion:** the energy swing-up followed by LQR or PID + position seems the best choice: it arrives sooner, catches the pendulum more gently, and needs a lower peak force, especially with LQR. PCT is slower, but solves the whole problem with the same hierarchy.
 
 ## Running the code
 
@@ -137,6 +137,7 @@ python3 -m pip install numpy scipy matplotlib pillow
 | [`compare_controllers.py`](scripts/compare_controllers.py) | Compares how the controllers reject pushes and move the cart |
 | [`compare_disturbance.py`](scripts/compare_disturbance.py) | Compares how they balance under the random force |
 | [`compare_noise.py`](scripts/compare_noise.py) | Compares how they tolerate sensor noise |
+| [`compare_friction.py`](scripts/compare_friction.py) | Compares how they cope with [dry friction](docs/friction.md) they know nothing about |
 | [`compare_swing_up.py`](scripts/compare_swing_up.py) | Compares the ways to swing the pendulum up and balance it |
 | [`compare_pct_leak.py`](scripts/compare_pct_leak.py) | Shows what the leaky integrator of PCT is for |
 | [`compare_tuning.py`](scripts/compare_tuning.py) | Compares the controllers after tuning all of them in the same way |
@@ -148,10 +149,9 @@ Run them from the project folder, for example `python3 scripts/make_gifs.py`.
 
 ## Next steps
 
-- [ ] Define the physical parameters
-- [x] Implement PCT and compare it on Problems I and II
-- [x] Test PCT on Problem III
-- [x] Test PID + position on Problem II
-- [ ] Test robustness to actuator limits
-- [ ] Add Case II: Inverted pendulum on wheels
-- [ ] Add Case III: Double inverted pendulum
+- Define the physical parameters
+- Test robustness to actuator limits
+- Test how the controllers do when the real parameters differ from the model
+- Try the liquid neural network on Problem III
+- Add Case II: Inverted pendulum on wheels
+- Add Case III: Double inverted pendulum

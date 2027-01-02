@@ -4,7 +4,7 @@
 
 A small neural network whose neurons have memory. They are the *liquid time-constant* neurons of [Hasani et al. (2021)](https://arxiv.org/abs/2006.04439), whose authors include founders of Liquid AI. It reads **only the measured cart position and angle**: the other policies also need the velocities, which must be estimated from noisy sensors.
 
-**It controls about as well as the other policies, and needs neither velocities nor a Kalman filter.** In [Problem I](../problems/1-balance.md) it usually scores slightly better than [PCT](pct.md) without the filter, and slightly worse than PCT with it. In [Problem II](../problems/2-move.md) it is slightly worse than both. **Being liquid made no clear difference:** the same network with fixed time constants does the same. What helps is the memory.
+**It solves Problems I and II with neither velocities nor a Kalman filter.** In [Problem I](../problems/1-balance.md) it scores about the same as [PCT](pct.md) without the filter, and slightly worse than PCT with it. In [Problem II](../problems/2-move.md) it is clearly worse than both, by about 20%. **Being liquid gave no advantage:** the same network with fixed time constants does at least as well. What helps is the memory.
 
 ![Diagram: two sensors, the cart position and the angle, feed eight neurons connected to each other, and the sum of their states is the force on the cart](../../images/liquid-network.svg)
 
@@ -30,10 +30,13 @@ Unlike the [sensory learning network](sensory-network.md), it does not learn whi
 
 - **Method:** [CMA-ES](https://arxiv.org/abs/1604.00772), an evolution strategy. Each of its 1500 generations tries 24 variants of the network and moves toward the best ones.
 - **Goal:** the score of the [comparison with equal tuning](../tuning.md#method), with the same sensor noise and random force.
-- **Cases:** new random ones in every generation. 12 are of the problem that it is trained for. The other 4 are of the other problem, with a weight of 0.1.
-- **Networks:** 8 for each problem, from different random starts. The saved one is the best of them on separate cases, among those that stay up for a minute in all of them.
+- **Cases:** new random ones in every generation. 12 are of the problem that it is trained for. The other 4 are of the other problem, with a weight of 0.1. In half of those of Problem II, the network first balances for 1 s at the start, and only then the target changes.
+- **Networks:** 8 for each problem, from different random starts. The saved one is the best of them on separate cases, among those that also stay up for a minute and, for Problem II, when the target changes.
 
-**A good score was not enough.** At first, the networks for Problem I were trained only on that problem. The best one scored 5.7, better than every other policy, but fell in 90 of 100 tests of one minute: in the 5 s of training, the cart never got far from the center, so the network did not learn what to do there. The 4 cases of the other problem were added to fix this.
+**A good score was not enough.** Two earlier versions scored well but failed in situations that they had not been trained for:
+
+- **The cart far from the center.** Trained only on Problem I, the best network scored 5.7, better than every other policy, but fell in 90 of 100 tests of one minute. In the 5 s of training, the cart never got far from the center. The 4 cases of the other problem were added to fix this.
+- **A target that changes while it balances.** In the cases of Problem II, the target is set from the beginning. With a target that changed later, one of the saved networks always fell. This is why half of the cases now include the change. The cost is a worse score.
 
 ## Comparison
 
@@ -41,39 +44,43 @@ The method is that of the [comparison with equal tuning](../tuning.md): 300 new 
 
 | Policy | Velocities | Problem I | Problem II |
 | --- | --- | --- | --- |
-| **Liquid network** | Not used | 6.3 (6.1 to 8.8) | 9.8 (9.5 to 10.2) |
-| Same network, fixed time constants | Not used | 6.3 (5.7 to 14.6) | 9.4 (9.3 to 10.1) |
+| **Liquid network** | Not used | 6.8 (6.4 to 9.0) | 11.1 (9.6 to 18.7) |
+| Same network, fixed time constants | Not used | 6.4 (6.0 to 12.0) | 10.1 (9.9 to 13.3) |
 | [PCT](pct.md) | Differences | 6.8 | 9.2 |
-| [PID + position](pid.md#pid--position) | Differences | 8.6 | 9.5 |
-| [LQR](lqr.md) | Differences | 9.0 | 9.9 |
+| [PID + position](pid.md#pid--position) | Differences | 8.7 | 9.6 |
+| [LQR](lqr.md) | Differences | 9.1 | 10.0 |
 | [PCT](pct.md) | Kalman filter | 5.9 | 9.0 |
 | [PID + position](pid.md#pid--position) | Kalman filter | 5.9 | 9.0 |
 | [LQR](lqr.md) | Kalman filter | 6.1 | 9.0 |
 
-- **Without the filter, it is among the best in Problem I:** 5 of the 8 networks beat PCT, 7 beat PID + position, and all beat LQR. In Problem II, none of them beats PCT.
-- **The Kalman filter is still better,** although it knows the exact model and the noise level.
-- **Liquid or fixed, no clear difference.** With time constants that do not depend on the input, the median is the same in Problem I and slightly better in Problem II. In Problem I, the worst networks are the fixed ones, but 8 networks are too few to draw a conclusion.
+The saved networks are the best ones: 6.4 in Problem I and 9.6 in Problem II.
+
+- **In Problem I, it matches PCT without the filter:** 4 of the 8 networks beat it, 7 beat PID + position, and all beat LQR.
+- **In Problem II, it is behind:** only 3 of the 8 networks beat LQR without the filter, and none beats PCT or PID + position. Part of the gap may come from training also for changes of target, which this score does not include.
+- **The Kalman filter is still better,** although it knows the exact model, except for the dry friction, and the noise level.
+- **Liquid or fixed:** the networks with fixed time constants have a better median in both problems, but 8 networks are too few to say that they are better.
 - **It never falls in the 300 cases** of its problem, with any of the 8 networks.
 
 ### Beyond the training
 
 | Policy | Strong pushes, of 60 | Five times more noise, Problem I | Five times more noise, Problem II |
 | --- | --- | --- | --- |
-| **Liquid network** | 56 | 19.9 | 11.7 |
-| Same network, fixed time constants | 54 | 20.2 | 11.5 |
-| PCT, differences | 60 | 31.9 | 13.0 |
-| PCT, Kalman filter | 60 | 11.6 | 9.4 |
+| **Liquid network** | 58 | 18.2 | 14.0 |
+| Same network, fixed time constants | 58 | 19.1 | 13.7 |
+| PCT, differences | 60 | 31.7 | 12.7 |
+| PCT, Kalman filter | 60 | 11.7 | 9.4 |
 
 The strong pushes are for the networks trained for Problem I. The noise goes up to 0.5° without training or tuning again, but the Kalman filter is told the new level.
 
-- **It tolerates more noise than PCT with differences,** but much less than with the Kalman filter.
-- **It withstands strong pushes worse than PCT,** which never falls in this test.
-- **One minute instead of 5 s:** 7 of the 8 liquid networks for Problem I stay up in the 100 tests, but the other one falls in all of them, in spite of its good score (6.4). With fixed time constants, 6 of the 8 always stay up. All the networks for Problem II do.
+- **In Problem I, it tolerates more noise than PCT with differences,** but less than with the Kalman filter.
+- **It withstands strong pushes almost as well as PCT:** the median network falls in 2 of 60, and the worst one in 26.
+- **One minute instead of 5 s:** 6 of the 8 networks for Problem I stay up in the 100 tests. Another one falls in 16, and the last one in all of them, in spite of its normal score (7.1). With fixed time constants, 6 of the 8 always stay up too. All the networks for Problem II do.
+- **A target that changes after balancing for 1 s:** the 8 networks for Problem II stay up in the 300 cases, like the other policies.
 - **Problem III was not tried.** The network was only trained near upright.
 
 ### Where the cart stops
 
-The saved network for Problem I keeps the pendulum up, but does not bring the cart back to the start. Under the random force it wanders, as with [PID + velocity](pid.md#pid--velocity), although not without limit: in 24 runs of 10 minutes it never fell, and the cart never went beyond 1.3 m. The one for Problem II stays within 0.32 m of the target.
+The saved network for Problem I keeps the pendulum up, but does not bring the cart back to the start. Under the random force it wanders, as with [PID + velocity](pid.md#pid--velocity), although not without limit: in 24 runs of 10 minutes it never fell, and the cart never went beyond 0.91 m. The one for Problem II stays within 0.39 m of the target.
 
 | Problem I | Problem II |
 | --- | --- |
@@ -83,7 +90,7 @@ The saved network for Problem I keeps the pendulum up, but does not bring the ca
 
 - **The effort is not the same as for the other policies.** Each network was trained on 576,000 simulations of 5 s. Each of the others was tuned on 64,000, although they have at most 5 gains.
 - **Training needs a simulator,** so it does depend on a model, even if the network does not contain one. How it behaves with other parameters was not tested.
-- **It cannot be explained like the others.** PID and PCT have a few gains with a meaning. Here there are 121 numbers, and the falls after a minute show that a good score can hide a problem.
+- **It cannot be explained like the others.** PID and PCT have a few gains with a meaning. Here there are 121 numbers, and the two failures during training show that a good score can hide a problem. There may be others.
 - **The result depends on luck:** some starts end in worse networks, so several must be trained and compared.
 - **These choices are ours:** 8 neurons, all connected, and one update of the states per sample. The paper uses six.
 

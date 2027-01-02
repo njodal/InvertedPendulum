@@ -20,13 +20,31 @@ import numpy as np
 from numba import njit
 
 import compare_tuning as ct
-from cart_pendulum import CONTROL_DT, F_MAX, J, M, b, g, l, m
+from cart_pendulum import CONTROL_DT, F_MAX, J, M, V_DRY, b, g, l, m, mu
 from liquid_network import (
     NEURONS, PARAMETERS, SENSOR_SCALES, SIZES, WEIGHTS, liquid_network, split)
+
+
+def change_target(make):
+    """Make a controller that holds the cart where it starts until HOLD, then at 0."""
+    def changing(*parameters):
+        control, start = make(*parameters), None
+
+        def changed(t, s):
+            nonlocal start
+            start = s[0] if start is None else start
+            return control(t, np.array([s[0] - (start if t < HOLD - 1e-9 else 0), *s[1:]]))
+
+        return changed
+
+    return changing
+
 
 for liquid, label in ((True, "Liquid"), (False, "Fixed")):
     ct.CONTROLLERS[label] = (
         lambda *p, liquid=liquid: liquid_network(*p, liquid=liquid), None, None)
+for name in ("Liquid", "Fixed", *ct.PROBLEMS["II"]):
+    ct.CONTROLLERS[name + ", change"] = change_target(ct.CONTROLLERS[name][0]), None, None
 NOISE = np.radians(0.1), 2 * l * np.radians(0.1)  # as in compare_tuning.py
 SCALES = ct.SCALES["balanced"]
 NETWORKS = 8  # trained for each problem and type
@@ -36,6 +54,7 @@ OTHER_WEIGHT = 0.1  # of the score on the other problem
 STEP0 = 0.3  # initial step size of the search
 DT = 0.005  # simulation step while training [s]; the scores use the one of the project
 LONG, LONG_CASES = 60.0, 100  # duration of the long test [s] and its cases
+HOLD = 1.0  # in the cases in which the target changes, time before the change [s]
 TILT_LIMIT = 1.0  # while training, the case ends beyond this tilt [rad]
 
 
@@ -43,16 +62,22 @@ TILT_LIMIT = 1.0  # while training, the case ends beyond this tilt [rad]
 def accelerations(v, th, w, F, push_cart, push_pend):
     """The model of cart_pendulum.py."""
     c, sn = np.cos(th), np.sin(th)
-    cart = F + push_cart + push_pend - b * v + m * l * w**2 * sn
+    dry = mu * np.tanh(v / V_DRY)
+    cart = (F + push_cart + push_pend - b * v + m * l * w**2 * sn
+            - dry * ((M + m) * g - m * l * w**2 * c))
     pend = m * g * l * sn + push_pend * l * c
     a = m * l * c
-    det = (M + m) * J - a**2
-    return (J * cart - a * pend) / det, ((M + m) * pend - a * cart) / det
+    a_dry = a - dry * m * l * sn  # the normal force depends on the angular acceleration
+    det = (M + m) * J - a * a_dry
+    return (J * cart - a_dry * pend) / det, ((M + m) * pend - a * cart) / det
 
 
 @njit(cache=True)
 def episode(W, Wx, Wth, bias, leak, rate, goal, out, out_bias, liquid, problem, scales, seed):
     """Score of one network in one random case, as the cases of compare_tuning.py.
+
+    In half of those of Problem II, the network first balances at the start, and the
+    target changes after HOLD. This part is not scored.
 
     If the pendulum falls, the score is larger the sooner it falls, which guides the
     search while no network balances yet.
@@ -66,12 +91,16 @@ def episode(W, Wx, Wth, bias, leak, rate, goal, out, out_bias, liquid, problem, 
         push = sign * (np.random.uniform(3, 15) if on_cart else np.random.uniform(0.3, 2))
     else:
         x = sign * np.random.uniform(0.4, 1.5)
+    target = x
+    change = HOLD if problem == 2 and seed % 2 == 1 else 0.0
     keep = np.exp(-DT / 0.3)  # random force, as in cart_pendulum.random_force
     wind = 0.05 * np.random.normal()
     h, new = np.zeros(NEURONS), np.zeros(NEURONS)
-    for k in range(round(ct.DURATION / DT)):
+    for k in range(round((change + ct.DURATION) / DT)):
+        if k * DT >= change - 1e-9:
+            target = 0.0
         if k % round(CONTROL_DT / DT) == 0:
-            zx = (x + NOISE[1] * np.random.normal()) / SENSOR_SCALES[0]
+            zx = (x - target + NOISE[1] * np.random.normal()) / SENSOR_SCALES[0]
             zth = (th + NOISE[0] * np.random.normal()) / SENSOR_SCALES[1]
             F = out_bias
             for i in range(NEURONS):
@@ -85,8 +114,9 @@ def episode(W, Wx, Wth, bias, leak, rate, goal, out, out_bias, liquid, problem, 
             h[:] = new
             F = min(F_MAX, max(-F_MAX, F_MAX * F))
             cart = v if problem == 1 else x
-            score += CONTROL_DT * ((np.degrees(th) / scales[0]) ** 2
-                                   + (cart / scales[1]) ** 2 + (F / scales[2]) ** 2)
+            if k * DT >= change - 1e-9:
+                score += CONTROL_DT * ((np.degrees(th) / scales[0]) ** 2
+                                       + (cart / scales[1]) ** 2 + (F / scales[2]) ** 2)
         t = k * DT + 1e-9
         p = push if ct.T_PUSH <= t < ct.T_PUSH + length else 0.0
         d = F, p * on_cart, p * (not on_cart) + wind
@@ -104,7 +134,7 @@ def episode(W, Wx, Wth, bias, leak, rate, goal, out, out_bias, liquid, problem, 
         w += DT / 6 * (e1 + 2 * e2 + 2 * e3 + e4)
         wind = keep * wind + 0.05 * np.sqrt(1 - keep**2) * np.random.normal()
         if abs(th) > TILT_LIMIT:
-            return ct.FALL * (1.5 - k * DT / ct.DURATION)
+            return ct.FALL * (1.5 - k * DT / (change + ct.DURATION))
     return min(score, ct.FALL / 2)
 
 
@@ -204,8 +234,9 @@ def minute(name, candidates, seed, estimator="differences"):
 
 
 def measure(args):
-    """On new cases: the problem, the other one, strong pushes, 5 times the noise, and a
-    minute on Problem I, much longer than the cases used for training."""
+    """On new cases: the problem, the other one, strong pushes, 5 times the noise, a
+    minute on Problem I, much longer than the cases used for training, and Problem II
+    when the target changes after balancing for a while."""
     name, candidates, problem, estimator = args
     other = "II" if problem == "I" else "I"
     new = {p: ct.make_cases(p, ct.TEST_CASES, 3) for p in ct.PROBLEMS}
@@ -215,14 +246,21 @@ def measure(args):
             score(name, candidates, other, new[other], estimator=estimator),
             score(name, candidates, "I", strong, seed=6, estimator=estimator),
             score(name, candidates, problem, new[problem], noise=loud, estimator=estimator),
-            minute(name, candidates, 11, estimator)]
+            minute(name, candidates, 11, estimator),
+            score(name + ", change", candidates, "II", new["II"], estimator=estimator)]
 
 
 def validate(args):
-    """Scores to choose the best network. It must also stay up for a minute."""
+    """Scores to choose the best network. It must also stay up for a minute
+    and, for Problem II, when the target changes."""
     name, candidates, problem = args
-    points, _ = score(name, candidates, problem, ct.make_cases(problem, ct.TEST_CASES, 7), 8)
-    return points + ct.FALL * (minute(name, candidates, 9)[1] < LONG_CASES)
+    cases = ct.make_cases(problem, ct.TEST_CASES, 7)
+    points, _ = score(name, candidates, problem, cases, 8)
+    points = points + ct.FALL * (minute(name, candidates, 9)[1] < LONG_CASES)
+    if problem == "II":
+        up = score(name + ", change", candidates, problem, cases, 8)[1]
+        points = points + ct.FALL * (up < ct.TEST_CASES)
+    return points
 
 
 def tune(key):
@@ -231,9 +269,10 @@ def tune(key):
 
 def report(label, results):
     parts = []
-    for title, (points, up) in zip(("score", "other problem", "strong", "noise x5", "minute"), results):
-        if title in ("strong", "minute"):
-            count = ct.STRONG_CASES if title == "strong" else LONG_CASES
+    for title, (points, up) in zip(("score", "other problem", "strong", "noise x5", "minute",
+                                     "change"), results):
+        if title in ("strong", "minute", "change"):
+            count = {"strong": ct.STRONG_CASES, "minute": LONG_CASES}.get(title, ct.TEST_CASES)
             parts.append(f"{title} {np.median(up):.0f} of {count} (worst {up.min()})")
         else:
             parts.append(f"{title} {np.median(points):.2f} ({points.min():.2f} to "
@@ -265,7 +304,8 @@ def main():
         for i, (liquid, p) in enumerate(kinds):
             if p == problem:
                 report("Liquid" if liquid else "Fixed time constants", measured[i])
-                print("    each:", measured[i][0][0].round(2), "| minute:", measured[i][4][1])
+                print("    each:", measured[i][0][0].round(2), "| minute:", measured[i][4][1],
+                      "| change:", measured[i][5][1])
                 best = np.argmin(valid[i])
                 report("  the best in validation",
                        [(a[best:best + 1], u[best:best + 1]) for a, u in measured[i]])

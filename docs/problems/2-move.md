@@ -16,13 +16,13 @@ Three controllers move the cart 1.2 m to the left, starting at rest and without 
 
 | Controller | Initial motion to the right | Maximum angle | Overshoot | Time to stay within 2 cm of the target | Maximum force |
 | --- | --- | --- | --- | --- | --- |
-| [LQR](../controllers/lqr.md) | 0.13 m | 23.5° | 1.6 cm | 1.2 s | 20.0 N (the limit) |
-| [PID + position](../controllers/pid.md#pid--position) | 0.08 m | 14.6° | 1.3 cm | 2.5 s | 18.4 N |
-| [PCT](../controllers/pct.md) | 0.09 m | 13.9° | None | 3.8 s | 19.2 N |
+| [LQR](../controllers/lqr.md) | 0.13 m | 23.5° | 2.1 cm | 1.7 s | 20.0 N (the limit) |
+| [PID + position](../controllers/pid.md#pid--position) | 0.08 m | 14.5° | 2.1 cm | 3.7 s | 18.4 N |
+| [PCT](../controllers/pct.md) | 0.09 m | 13.9° | 0.2 cm | 3.7 s | 19.3 N |
 
 - **LQR is the fastest**, but tilts the pendulum the most and reaches the force limit.
-- **PID + position takes twice as long as LQR**, with a much smaller tilt.
-- **PCT is the slowest**, but does not overshoot.
+- **PID + position and PCT take twice as long as LQR**, with a much smaller tilt.
+- **PID + position gets close sooner than PCT**, but its overshoot is just above 2 cm, so both settle at the same time. PCT hardly overshoots.
 - **The tuning is not equivalent:** the gains of PID + position and PCT were tuned to reject pushes, not for this problem. The table does not show that one method is better in general. See the [comparison with equal tuning](../tuning.md).
 
 The other two PID variants cannot solve this problem:
